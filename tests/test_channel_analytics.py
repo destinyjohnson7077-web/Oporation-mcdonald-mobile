@@ -38,7 +38,7 @@ class ChannelAnalyticsTests(unittest.TestCase):
         ]
         analytics = [
             {"source": "youtube_analytics_own_channel", "video_id": "mine01",
-             "views": 500, "synced_at": "2026-12-01T00:00:00+00:00"},
+             "views": 500, "estimatedRevenue": 3.25, "synced_at": "2026-12-01T00:00:00+00:00"},
             {"source": "public_metadata", "video_id": "other01",
              "views": 900000, "synced_at": "2026-12-01T00:00:00+00:00"},
         ]
@@ -46,6 +46,7 @@ class ChannelAnalyticsTests(unittest.TestCase):
         self.assertEqual(len(joined), 1)
         self.assertEqual(joined[0]["video_id"], "mine01")
         self.assertEqual(joined[0]["views"], 500)
+        self.assertEqual(joined[0]["estimatedRevenue"], 3.25)
         self.assertEqual(joined[0]["source"], "first_party_channel_analytics_exact_video_id")
 
     def test_latest_reporting_record_wins_for_same_video(self):
