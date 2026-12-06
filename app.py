@@ -704,9 +704,9 @@ def scout_intelligence():
       {% else %}<p class="muted">No candidates have been ranked yet.</p>{% endif %}
     </section>
     <section class="card"><h2>Your channel · matched first-party outcomes</h2>
-      <p class="muted">Only exact video-ID matches between Scout candidates and your locally saved YouTube Analytics are shown. These are observed outcomes, not predictions or competitor metrics.</p>
+      <p class="muted">Only exact video-ID matches between Scout candidates and your locally saved YouTube Analytics are shown. These are observed outcomes, not predictions or competitor metrics. Estimated revenue appears only when YouTube reports it and is not a guaranteed payout.</p>
       {% if own_outcomes %}<div class="tablewrap"><table><thead><tr>
-      <th>Video</th><th>Scout score</th><th>Views</th><th>Engaged views</th><th>Avg. view duration</th><th>Avg. viewed</th><th>Watch minutes</th><th>Likes</th><th>Comments</th><th>Shares</th><th>Subs gained</th>
+      <th>Video</th><th>Scout score</th><th>Views</th><th>Engaged views</th><th>Avg. view duration</th><th>Avg. viewed</th><th>Watch minutes</th><th>Likes</th><th>Comments</th><th>Shares</th><th>Subs gained</th><th>Est. revenue</th>
       </tr></thead><tbody>
       {% for item in own_outcomes %}<tr>
       <td>{{item.get('title','Untitled')}}</td><td>{{item.get('scout_brain_score','—')}}</td>
@@ -714,7 +714,7 @@ def scout_intelligence():
       <td>{{item.get('averageViewDuration','—')}}</td><td>{{item.get('averageViewPercentage','—')}}%</td>
       <td>{{item.get('estimatedMinutesWatched','—')}}</td><td>{{item.get('likes','—')}}</td>
       <td>{{item.get('comments','—')}}</td><td>{{item.get('shares','—')}}</td>
-      <td>{{item.get('subscribersGained','—')}}</td>
+      <td>{{item.get('subscribersGained','—')}}</td><td>{{item.get('estimatedRevenue','—')}}</td>
       </tr>{% endfor %}</tbody></table></div>
       {% else %}<p class="muted">No exact matches yet. Sync your channel analytics from Channel Intelligence after connecting YouTube. Scout will not guess or infer matches.</p>{% endif %}
     </section>
