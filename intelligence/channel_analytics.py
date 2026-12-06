@@ -180,3 +180,22 @@ def summarize_score_outcomes(
             "sample_warning": "Small sample" if len(items) < 5 else "Observed sample",
         })
     return summaries
+
+
+def fetch_all_analytics_pages(query_page, *, page_size: int = 200) -> dict[str, Any]:
+    """Fetch every video-dimension page; query_page(start_index, page_size) returns API JSON."""
+    if not isinstance(page_size, int) or page_size < 1 or page_size > 200:
+        raise ValueError("page_size must be between 1 and 200")
+    combined_rows: list[Any] = []
+    headers: list[dict[str, Any]] = []
+    start_index = 1
+    while True:
+        response = query_page(start_index, page_size)
+        if not headers:
+            headers = response.get("columnHeaders", [])
+        rows = response.get("rows", []) or []
+        combined_rows.extend(rows)
+        if len(rows) < page_size:
+            break
+        start_index += len(rows)
+    return {"columnHeaders": headers, "rows": combined_rows}
