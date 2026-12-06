@@ -501,6 +501,7 @@ def analytics_dashboard():
     report = []
     headers = []
     error = None
+    warning = None
     try:
         from google.oauth2.credentials import Credentials
         from googleapiclient.discovery import build
@@ -522,7 +523,7 @@ def analytics_dashboard():
             # Keep the useful audience report available if revenue access is unavailable.
             query_args["metrics"] = query_args["metrics"].replace(",estimatedRevenue", "")
             response = yt_analytics.reports().query(**query_args).execute()
-            error = "Revenue data unavailable for this account or permission; showing audience metrics instead. " + str(monetary_exc)[:240]
+            warning = "Revenue data unavailable for this account or permission; showing audience metrics instead."
         headers = [item.get("name", "") for item in response.get("columnHeaders", [])]
         report = response.get("rows", [])
     except Exception as exc:
@@ -542,14 +543,14 @@ def analytics_dashboard():
     </style></head><body><main><p><a href="/">← Dashboard</a></p><h1>Channel Intelligence</h1>
     <section class="card"><b>Last 28 reporting days</b><p>Data is from your authorized YouTube Analytics account. Recent days may not be available yet.</p>
     {% if error %}<p><b>Analytics could not load:</b> {{error}}</p><p>If Google says insufficient permissions, return to the dashboard and reconnect YouTube to approve the new analytics access.</p>
-    {% elif report %}<div class="tablewrap"><table><thead><tr>{% for h in headers %}<th>{{h}}</th>{% endfor %}</tr></thead><tbody>
+    {% else %}{% if warning %}<p>{{warning}}</p>{% endif %}{% if report %}<div class="tablewrap"><table><thead><tr>{% for h in headers %}<th>{{h}}</th>{% endfor %}</tr></thead><tbody>
     {% for row in report %}<tr>{% for value in row %}<td>{{"%.2f"|format(value) if value is number else value}}</td>{% endfor %}</tr>{% endfor %}
     </tbody></table></div><p>Revenue is estimated reporting data, not a guaranteed payout.</p>
-    {% else %}<p>No video-level analytics rows were returned for this period yet.</p>{% endif %}</section>
+    {% else %}<p>No video-level analytics rows were returned for this period yet.</p>{% endif %}{% endif %}</section>
     <section class="card"><b>How Scout will use this</b><p>These results are the first feedback source for comparing published-video outcomes with Scout's predictions. They are channel analytics, not public competitor data or a trained AI model.</p></section>
     </main></body></html>
     """
-    return render_template_string(page, headers=headers, report=report, error=error)
+    return render_template_string(page, headers=headers, report=report, error=error, warning=warning)
 
 
 @app.route("/disconnect")
