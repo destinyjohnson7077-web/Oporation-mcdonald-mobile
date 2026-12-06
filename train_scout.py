@@ -123,6 +123,11 @@ def retry_execute(request, label):
             detail = describe_http_error(exc)
             if status in (400, 401, 403) and ("quotaExceeded" in detail or "dailyLimitExceeded" in detail):
                 raise RuntimeError("YouTube search quota exhausted. Stop now and resume after quota resets.") from exc
+            if status in (400, 401, 403) and any(reason in detail for reason in (
+                "keyInvalid", "API_KEY_INVALID", "accessNotConfigured",
+                "SERVICE_DISABLED", "ipRefererBlocked", "refererNotAllowed",
+            )):
+                raise RuntimeError("YouTube API configuration problem: " + detail) from exc
             if status not in (408, 429, 500, 502, 503, 504):
                 log(f"{label}: {detail}")
                 raise
