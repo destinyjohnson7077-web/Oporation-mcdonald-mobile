@@ -11,3 +11,4 @@ outputs/
 jobs/
 *.log
 oauth_code_verifier.txt
+config/youtube_api_key
