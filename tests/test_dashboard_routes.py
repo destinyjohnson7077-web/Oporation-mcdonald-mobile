@@ -61,7 +61,7 @@ class ScoutDashboardRouteTests(unittest.TestCase):
             data_dir.mkdir()
             (data_dir / "scout_intelligence.json").write_text(json.dumps(report), encoding="utf-8")
             (data_dir / "channel_video_analytics.jsonl").write_text(
-                json.dumps(analytics) + "\\n", encoding="utf-8"
+                json.dumps(analytics) + "\n", encoding="utf-8"
             )
             with patch("app.BASE_DIR", Path(folder)):
                 response = self.client.get("/scout-intelligence")
