@@ -60,6 +60,27 @@ class ChannelAnalyticsTests(unittest.TestCase):
         ]
         self.assertEqual(join_first_party_outcomes(candidates, analytics)[0]["views"], 200)
 
+
+    def test_score_band_summary_reports_observed_medians_and_small_samples(self):
+        from intelligence.channel_analytics import summarize_score_outcomes
+        joined = [
+            {"scout_brain_score": 65, "views": 100, "engagedViews": 70,
+             "averageViewPercentage": 45},
+            {"scout_brain_score": 75, "views": 300, "engagedViews": 180,
+             "averageViewPercentage": 55},
+            {"scout_brain_score": 85, "views": 900, "engagedViews": 600,
+             "averageViewPercentage": 70},
+            {"scout_brain_score": "invalid", "views": 999999},
+        ]
+        result = summarize_score_outcomes(joined)
+        band60 = next(row for row in result if row["score_band"] == "60–79")
+        band80 = next(row for row in result if row["score_band"] == "80–100")
+        self.assertEqual(band60["sample_count"], 2)
+        self.assertEqual(band60["median_views"], 200)
+        self.assertEqual(band60["median_average_view_percentage"], 50)
+        self.assertEqual(band60["sample_warning"], "Small sample")
+        self.assertEqual(band80["sample_count"], 1)
+
     def test_upsert_replaces_same_video_reporting_window_atomically(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "analytics.jsonl"
