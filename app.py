@@ -97,18 +97,50 @@ def search_youtube(query, max_results=10):
             part="snippet", q=query, type="video", maxResults=max(1, min(int(max_results), 25)),
             order="viewCount"
         ).execute()
+        search_items = response.get("items", [])
+        ids = [item.get("id", {}).get("videoId") for item in search_items]
+        ids = [video_id for video_id in ids if video_id]
+        details_response = yt.videos().list(
+            part="statistics,contentDetails,snippet", id=",".join(ids)
+        ).execute() if ids else {"items": []}
+        details = {item.get("id"): item for item in details_response.get("items", [])}
         videos = []
-        for item in response.get("items", []):
+        for item in search_items:
             snippet = item.get("snippet", {})
             video_id = item.get("id", {}).get("videoId")
-            if video_id:
-                videos.append({
-                    "id": video_id,
-                    "title": snippet.get("title", "Untitled"),
-                    "channel": snippet.get("channelTitle", ""),
-                    "thumbnail": snippet.get("thumbnails", {}).get("medium", {}).get("url", ""),
-                    "url": "https://www.youtube.com/watch?v=" + video_id,
-                })
+            if not video_id:
+                continue
+            detail = details.get(video_id, {})
+            stats = detail.get("statistics", {})
+            content = detail.get("contentDetails", {})
+            duration_text = content.get("duration", "PT0S")
+            duration_match = re.fullmatch(
+                r"PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?", duration_text
+            )
+            duration = (int(duration_match.group(1) or 0) * 3600
+                        + int(duration_match.group(2) or 0) * 60
+                        + int(duration_match.group(3) or 0)) if duration_match else 0
+            views = int(stats.get("viewCount", 0) or 0)
+            likes = int(stats.get("likeCount", 0) or 0)
+            comments = int(stats.get("commentCount", 0) or 0)
+            engagement = (likes + comments) / max(views, 1)
+            # Transparent discovery score, not a trained prediction model.
+            view_score = min(views / 100000, 1.0) * 35
+            engagement_score = min(engagement / 0.05, 1.0) * 40
+            short_score = 15 if 1 <= duration <= 180 else 0
+            duration_score = 10 if 15 <= duration <= 90 else (5 if 1 <= duration <= 180 else 0)
+            score = round(view_score + engagement_score + short_score + duration_score, 1)
+            videos.append({
+                "id": video_id,
+                "title": snippet.get("title", "Untitled"),
+                "channel": snippet.get("channelTitle", ""),
+                "thumbnail": snippet.get("thumbnails", {}).get("medium", {}).get("url", ""),
+                "url": "https://www.youtube.com/watch?v=" + video_id,
+                "views": views, "likes": likes, "comments": comments,
+                "duration": duration, "engagement": round(engagement * 100, 2),
+                "score": score, "format_hint": "Short-form candidate" if 1 <= duration <= 180 else "Long-form",
+            })
+        videos.sort(key=lambda video: video["score"], reverse=True)
         return videos, None
     except Exception as exc:
         details = getattr(exc, "content", b"")
@@ -208,7 +240,9 @@ small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overfl
 <input name="query" placeholder="Search YouTube topics or creators" required value="{{query}}">
 <button>Search YouTube</button></form>
 {% if search_error %}<p class="muted">{{search_error}}</p>{% endif %}
-{% for video in videos %}<div class="video">{% if video.thumbnail %}<img src="{{video.thumbnail}}" alt="">{% endif %}<div style="flex:1"><a href="{{video.url}}" target="_blank" rel="noopener">{{video.title}}</a><br><small>{{video.channel}}</small>
+{% for video in videos %}<div class="video">{% if video.thumbnail %}<img src="{{video.thumbnail}}" alt="">{% endif %}<div style="flex:1"><a href="{{video.url}}" target="_blank" rel="noopener">{{video.title}}</a><br><small>{{video.channel}} · {{video.format_hint}} · {{video.duration}}s</small>
+<p><small>Discovery score: {{video.score}}/100 · {{video.views}} views · {{video.engagement}}% likes + comments per view</small></p>
+<div class="row" style="margin:6px 0"><form method="post" action="{{url_for('rate_video')}}"><input type="hidden" name="video_id" value="{{video.id}}"><input type="hidden" name="rating" value="good"><button class="secondary">👍 Good pick</button></form><form method="post" action="{{url_for('rate_video')}}"><input type="hidden" name="video_id" value="{{video.id}}"><input type="hidden" name="rating" value="bad"><button class="secondary">👎 Poor pick</button></form></div>
 {% if video.id in pool_ids %}<p><small>Already in Clip Pool</small></p>{% elif video.channel in blocked_creators %}<p><small>Creator is blocked</small></p>{% else %}<form method="post" action="{{url_for('add_to_pool')}}"><input type="hidden" name="video_id" value="{{video.id}}"><input type="hidden" name="title" value="{{video.title}}"><input type="hidden" name="channel" value="{{video.channel}}"><input type="hidden" name="thumbnail" value="{{video.thumbnail}}"><input type="hidden" name="url" value="{{video.url}}"><button class="secondary">+ Add to Clip Pool</button></form>{% endif %}</div></div>{% endfor %}
 </section>
 <section class="card"><h2>Clip Pool · {{pool|length}} videos</h2>
@@ -272,6 +306,26 @@ def save_api_key():
         except Exception:
             message = str(exc)
         flash("API key was not saved: " + message)
+    return redirect(url_for("index"))
+
+
+@app.route("/feedback/rate", methods=["POST"])
+def rate_video():
+    video_id = request.form.get("video_id", "").strip()
+    rating = request.form.get("rating", "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,20}", video_id) or rating not in ("good", "bad"):
+        flash("Invalid video feedback.")
+        return redirect(url_for("index"))
+    feedback_file = BASE_DIR / "data" / "ai_feedback.json"
+    with pool_lock:
+        try:
+            entries = json.loads(feedback_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            entries = []
+        entries.append({"video_id": video_id, "rating": rating, "rated_at": datetime.now().isoformat()})
+        feedback_file.parent.mkdir(parents=True, exist_ok=True)
+        feedback_file.write_text(json.dumps(entries[-5000:], indent=2), encoding="utf-8")
+    flash("Feedback saved locally. It will help calibrate future recommendations.")
     return redirect(url_for("index"))
 
 
