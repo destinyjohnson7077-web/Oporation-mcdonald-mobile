@@ -36,6 +36,40 @@ class ScoutDashboardRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/", response.headers["Location"])
 
+
+    def test_scout_intelligence_shows_only_exact_first_party_matches(self):
+        report = {
+            "generated_at": "2026-12-01T00:00:00+00:00",
+            "valid_snapshot_records": 1,
+            "unique_video_topic_pairs": 1,
+            "topic_summaries": [],
+            "top_candidates": [
+                {"video_id": "owned001", "title": "My authorized upload",
+                 "scout_brain_score": 70, "category": "gaming"},
+                {"video_id": "public001", "title": "Public competitor",
+                 "scout_brain_score": 95, "category": "gaming"},
+            ],
+        }
+        analytics = {
+            "source": "youtube_analytics_own_channel",
+            "video_id": "owned001",
+            "views": 321,
+            "synced_at": "2026-12-01T00:00:00+00:00",
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            data_dir = Path(folder) / "data"
+            data_dir.mkdir()
+            (data_dir / "scout_intelligence.json").write_text(json.dumps(report), encoding="utf-8")
+            (data_dir / "channel_video_analytics.jsonl").write_text(
+                json.dumps(analytics) + "\\n", encoding="utf-8"
+            )
+            with patch("app.BASE_DIR", Path(folder)):
+                response = self.client.get("/scout-intelligence")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"My authorized upload", response.data)
+        self.assertIn(b"321", response.data)
+        self.assertNotIn(b"Public competitor", response.data)
+
     def test_scout_status_reads_legacy_concatenated_snapshots(self):
         row = {
             "video_id": "abc12345678",
