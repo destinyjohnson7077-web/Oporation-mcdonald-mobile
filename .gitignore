@@ -32,6 +32,7 @@ data/dataset_registry.sqlite3-shm
 data/dataset_registry.sqlite3-wal
 
 data/channel_video_analytics.jsonl
+data/channel_video_analytics.jsonl.tmp
 
 # Local media and processing outputs
 uploads/
