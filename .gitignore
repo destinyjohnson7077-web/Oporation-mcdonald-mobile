@@ -14,3 +14,5 @@ oauth_code_verifier.txt
 config/youtube_api_key
 
 data/clip_pool.json
+
+data/ai_feedback.json
