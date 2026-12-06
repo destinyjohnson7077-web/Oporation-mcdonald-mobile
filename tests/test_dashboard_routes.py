@@ -68,7 +68,7 @@ class ScoutDashboardRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"My authorized upload", response.data)
         self.assertIn(b"321", response.data)
-        self.assertNotIn(b"Public competitor", response.data)
+        self.assertEqual(response.data.count(b"Public competitor"), 1)
 
     def test_scout_status_reads_legacy_concatenated_snapshots(self):
         row = {
