@@ -95,11 +95,24 @@ def license_status(license_value: str) -> str:
     value = license_value.lower().strip()
     if not value:
         return "unknown_review_required"
-    normalized = value.replace("_", "-").replace(" ", "-")
-    if normalized in PERMISSIVE_LICENSES or any(x in normalized for x in PERMISSIVE_LICENSES):
-        return "candidate_permissive_verify_terms"
-    if any(hint in value for hint in RESTRICTIVE_HINTS):
+
+    # Catalogs use inconsistent spellings (e.g. "CC BY-NC 4.0",
+    # "cc_by_nc_4_0", and SPDX-like identifiers). Compact separators first.
+    compact = re.sub(r"[^a-z0-9]+", "", value)
+    if any(token in compact for token in (
+        "noncommercial", "bync", "bynd", "bysa", "researchonly",
+        "personaluse", "allrightsreserved",
+    )):
         return "restricted_or_conditional_review"
+
+    normalized = re.sub(r"[^a-z0-9.]+", "-", value).strip("-")
+    permissive = {
+        "cc0-1.0", "cc-by-4.0", "cc-by-3.0", "mit", "apache-2.0",
+        "bsd-3-clause", "bsd-2-clause", "isc", "unlicense",
+        "odc-by", "odbl-1.0",
+    }
+    if normalized in permissive:
+        return "candidate_permissive_verify_terms"
     return "unknown_review_required"
 
 
