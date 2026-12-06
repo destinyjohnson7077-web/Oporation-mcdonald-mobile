@@ -39,3 +39,9 @@ uploads/
 outputs/
 jobs/
 downloads/
+
+# Viral Voltage local upload queue and state
+data/upload_queue.json
+data/upload_state.json
+data/viral_voltage_upload.log
+data/uploader_worker.out
