@@ -91,6 +91,18 @@ def get_youtube_client():
         return None
 
 
+def parse_youtube_duration(duration_text):
+    """Convert a YouTube ISO-8601 duration (for example PT1H2M3S) to seconds."""
+    match = re.fullmatch(
+        r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?",
+        str(duration_text or ""),
+    )
+    if not match:
+        return 0
+    hours, minutes, seconds = (int(value or 0) for value in match.groups())
+    return hours * 3600 + minutes * 60 + seconds
+
+
 def search_youtube(query, max_results=10):
     if not YOUTUBE_API_KEY:
         return [], "Add your YouTube Data API v3 key in the dashboard to enable public search."
@@ -118,12 +130,7 @@ def search_youtube(query, max_results=10):
             stats = detail.get("statistics", {})
             content = detail.get("contentDetails", {})
             duration_text = content.get("duration", "PT0S")
-            duration_match = re.fullmatch(
-                r"PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?", duration_text
-            )
-            duration = (int(duration_match.group(1) or 0) * 3600
-                        + int(duration_match.group(2) or 0) * 60
-                        + int(duration_match.group(3) or 0)) if duration_match else 0
+            duration = parse_youtube_duration(duration_text)
             views = int(stats.get("viewCount", 0) or 0)
             likes = int(stats.get("likeCount", 0) or 0)
             comments = int(stats.get("commentCount", 0) or 0)
