@@ -243,12 +243,28 @@ def analyze_local_output_clips():
                 "source": "local rendered output; user-authorized project workflow",
             }
             with feature_file.open("a", encoding="utf-8") as handle:
-                handle.write(json.dumps(record, ensure_ascii=False) + "\\n")
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
             processed += 1
             log(f"Analyzed local clip {path.name}: {len(record['candidates'])} candidate windows.")
         except Exception as exc:
             log(f"Clip analysis failed for {path.name}: {type(exc).__name__}: {str(exc)[:200]}")
     log(f"Local clip scan finished: {processed} new clip feature reports. No video files were uploaded or downloaded.")
+
+
+
+def refresh_scout_brain():
+    """Refresh the explainable metadata ranking after each completed collector round."""
+    try:
+        from intelligence.scout_brain import build_report
+        report = build_report(OUT, DATA / "scout_intelligence.json")
+        log(
+            "Scout Brain refreshed: "
+            f"{report['unique_video_topic_pairs']} video/topic pairs ranked; "
+            f"{len(report['topic_summaries'])} topic summaries."
+        )
+    except Exception as exc:
+        # Intelligence reporting must never interrupt the metadata collector.
+        log(f"Scout Brain refresh skipped: {type(exc).__name__}: {str(exc)[:200]}")
 
 
 def main():
@@ -336,7 +352,7 @@ def main():
                                     row["hours_since_previous_snapshot"] = None
                             else:
                                 row["hours_since_previous_snapshot"] = None
-                            handle.write(json.dumps(row, ensure_ascii=False) + "\\n")
+                            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
                             latest[key] = row
                             if not previous:
                                 totals[category] += 1
@@ -395,6 +411,7 @@ def main():
                 "note": "This is data collection and feature extraction, not a trained predictive model. Public YouTube API snapshots expose views/likes/comments but not arbitrary-video retention or live concurrent viewers. Search duration does not prove vertical Shorts format. Local outputs are analyzed with FFmpeg heuristics only.",
             }
             atomic_json(PROFILE, profile)
+            refresh_scout_brain()
             log(f"Checkpoint saved: round {rounds}, {new_count} metric snapshots, {len(latest)} unique video/topic pairs, {remaining//3600}h {(remaining%3600)//60}m remaining.")
             if STOP or remaining <= 0:
                 break
