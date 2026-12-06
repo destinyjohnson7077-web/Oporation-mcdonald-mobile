@@ -128,6 +128,7 @@ def join_first_party_outcomes(
             "comments": outcome.get("comments"),
             "shares": outcome.get("shares"),
             "subscribersGained": outcome.get("subscribersGained"),
+            "estimatedRevenue": outcome.get("estimatedRevenue"),
             "start_date": outcome.get("start_date"),
             "end_date": outcome.get("end_date"),
             "source": "first_party_channel_analytics_exact_video_id",
