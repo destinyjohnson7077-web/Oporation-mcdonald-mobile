@@ -6,6 +6,7 @@ A Flask-based Android/Termux dashboard for managing authorized YouTube research 
 - Mobile-friendly dashboard
 - YouTube Data API v3 public video search
 - Google OAuth connection flow for the account's YouTube channel
+- Read-only YouTube Analytics dashboard for the connected channel (video-level performance and estimated revenue where eligible)
 - Local upload of videos you own or are explicitly authorized to edit
 - FFmpeg-based vertical clip creation
 - Background job status and clip listing
@@ -53,6 +54,16 @@ Use **Good pick** and **Poor pick** on search results to save feedback locally. 
 Search results can be added to the local Clip Pool from the dashboard. New entries start as **Permission required**. Confirm that you have editing permission from the creator or rightsholder before marking an entry authorized. An authorized entry still requires you to provide the authorized source video file in the clip-creation form; YouTube search metadata is not downloadable footage.
 
 The pool is stored locally in `data/clip_pool.json`, which is ignored by Git. You can remove individual videos or flag and remove a creator; flagged creators are blocked from being added again on that device.
+
+## Channel Intelligence and analytics
+
+The dashboard includes a Channel Intelligence page at `/analytics`. It requests read-only YouTube Analytics access for the connected channel and displays up to 25 videos over the last 28 reporting days, including views, engaged views, average view duration, average percentage viewed, watch time, likes, comments, shares, subscribers gained, and estimated revenue where the channel and account are eligible.
+
+After updating the app, reconnect YouTube from the dashboard and approve the additional read-only Analytics permissions. The OAuth scopes include `yt-analytics.readonly` and `yt-analytics-monetary.readonly`; the latter is needed for estimated revenue. If Google reports insufficient permissions, reconnect and consent again. If the Analytics API is unavailable or the channel has no reportable data yet, the page displays the returned error or an empty-state message.
+
+Analytics are for the user's own authorized channel, not competitor channels. Recent reporting dates may be delayed. Estimated revenue is not a guaranteed payout. The app does not upload, edit, or delete YouTube content.
+
+This is the first outcome-feedback foundation for Scout. It does not yet automatically join analytics rows to Scout candidate records, train a predictive model, or infer monetization eligibility.
 
 ## Notes
 This is the initial repository foundation. The clipper creates short vertical excerpts from locally uploaded, authorized source files. Advanced speech-based highlight ranking and caption transcription are follow-on features, not yet implemented.
