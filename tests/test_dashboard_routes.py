@@ -29,6 +29,13 @@ class ScoutDashboardRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"/scout-intelligence", response.data)
 
+
+    def test_analytics_sync_requires_connected_account(self):
+        with patch("app.get_youtube_client", return_value=None):
+            response = self.client.post("/analytics/sync")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/", response.headers["Location"])
+
     def test_scout_status_reads_legacy_concatenated_snapshots(self):
         row = {
             "video_id": "abc12345678",
