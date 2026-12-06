@@ -97,21 +97,40 @@ def read_existing():
                     continue
     return latest
 
+def describe_http_error(exc):
+    """Return a safe, useful API error summary without logging request URLs or API keys."""
+    status = getattr(getattr(exc, "resp", None), "status", "unknown")
+    try:
+        payload = json.loads(exc.content.decode("utf-8", errors="replace"))
+        error = payload.get("error", {})
+        reasons = [
+            item.get("reason") for item in error.get("errors", [])
+            if item.get("reason")
+        ]
+        message = error.get("message", "No API message supplied")
+        reason_text = ", ".join(reasons) if reasons else "unspecified"
+        return f"HTTP {status}; reason={reason_text}; message={message}"
+    except Exception:
+        return f"HTTP {status}; response body could not be parsed"
+
+
 def retry_execute(request, label):
     for attempt in range(4):
         try:
             return request.execute()
         except HttpError as exc:
             status = getattr(exc.resp, "status", 0)
-            body = str(exc)
-            if status in (400, 401, 403) and ("quotaExceeded" in body or "dailyLimitExceeded" in body):
+            detail = describe_http_error(exc)
+            if status in (400, 401, 403) and ("quotaExceeded" in detail or "dailyLimitExceeded" in detail):
                 raise RuntimeError("YouTube search quota exhausted. Stop now and resume after quota resets.") from exc
             if status not in (408, 429, 500, 502, 503, 504):
+                log(f"{label}: {detail}")
                 raise
             if attempt == 3:
+                log(f"{label}: retries exhausted; {detail}")
                 raise
             delay = min(60, 5 * (2 ** attempt))
-            log(f"{label}: HTTP {status}; retrying in {delay}s (attempt {attempt + 1}/3)")
+            log(f"{label}: {detail}; retrying in {delay}s (attempt {attempt + 1}/3)")
             time.sleep(delay)
         except (TimeoutError, ConnectionError, OSError) as exc:
             if attempt == 3:
@@ -265,6 +284,7 @@ def main():
             if category in totals:
                 totals[category] += 1
         search_calls = int(old_profile.get("search_calls_this_run", 0))
+        topic_status = old_profile.get("topic_status", {})
         analyze_local_output_clips()
         log("Starting/resuming 12-hour Scout run. Hourly snapshots track views, likes, comments, engagement and metric changes.")
         log("Four topic groups are checked hourly; their two search phrases rotate each round to stay within API quota.")
@@ -282,6 +302,13 @@ def main():
                 try:
                     search_calls += 1
                     rows = collect(yt, category, query)
+                    topic_status[category] = {
+                        "status": "collected" if rows else "no_results",
+                        "videos_in_latest_search": len(rows),
+                        "updated_at": datetime.now(timezone.utc).isoformat(),
+                        "query": query,
+                    }
+                    log(f"{category}: search succeeded; {len(rows)} videos returned.")
                     with OUT.open("a", encoding="utf-8") as handle:
                         for row in rows:
                             key = (row["video_id"], category)
@@ -310,10 +337,41 @@ def main():
                                 totals[category] += 1
                             new_count += 1
                 except RuntimeError as exc:
+                    topic_status[category] = {
+                        "status": "stopped",
+                        "error": str(exc),
+                        "updated_at": datetime.now(timezone.utc).isoformat(),
+                    }
                     log(str(exc))
                     STOP = True
                 except Exception as exc:
-                    log(f"Query failed for {category} ({query}): {type(exc).__name__}: {str(exc)[:220]}")
+                    detail = describe_http_error(exc) if isinstance(exc, HttpError) else f"{type(exc).__name__}: {str(exc)[:300]}"
+                    topic_status[category] = {
+                        "status": "error",
+                        "error": detail,
+                        "updated_at": datetime.now(timezone.utc).isoformat(),
+                        "query": query,
+                    }
+                    log(f"Query failed for {category} ({query}): {detail}")
+                # Persist topic-level progress immediately so a crash cannot hide
+                # which categories completed during a partially finished round.
+                atomic_json(PROFILE, {
+                    "run_started_at": datetime.fromtimestamp(started, timezone.utc).isoformat(),
+                    "last_updated_at": datetime.now(timezone.utc).isoformat(),
+                    "target_hours": HOURS,
+                    "rounds_completed": rounds - 1,
+                    "round_in_progress": rounds,
+                    "unique_video_topic_pairs": len(latest),
+                    "metric_snapshots_this_round": new_count,
+                    "unique_records_by_topic": totals,
+                    "search_calls_this_run": search_calls,
+                    "topic_status": topic_status,
+                    "data_file": OUT.name,
+                    "clip_features_file": "clip_feature_training.jsonl",
+                    "log_file": LOG.name,
+                    "status": "running",
+                    "note": "Topic progress is checkpointed after every search. Public API metrics are views, likes and comments; arbitrary-video retention and live concurrent viewers are not available.",
+                })
             remaining = max(0, int(deadline - time.time()))
             profile = {
                 "run_started_at": datetime.fromtimestamp(started, timezone.utc).isoformat(),
@@ -323,6 +381,7 @@ def main():
                 "unique_video_topic_pairs": len(latest),
                 "metric_snapshots_this_round": new_count,
                 "unique_records_by_topic": totals,
+                "topic_status": topic_status,
                 "search_calls_this_run": search_calls,
                 "data_file": OUT.name,
                 "clip_features_file": "clip_feature_training.jsonl",
@@ -335,10 +394,15 @@ def main():
             if STOP or remaining <= 0:
                 break
             sleep_for = min(INTERVAL_SECONDS, remaining)
+            last_heartbeat = time.monotonic()
             for _ in range(sleep_for):
                 if STOP:
                     break
                 time.sleep(1)
+                if time.monotonic() - last_heartbeat >= 300:
+                    remaining_now = max(0, int(deadline - time.time()))
+                    log(f"Heartbeat: collector alive; {len(latest)} tracked video/topic pairs; {remaining_now//3600}h {(remaining_now%3600)//60}m remaining.")
+                    last_heartbeat = time.monotonic()
         log("12-hour collector exited safely. Existing JSONL data is preserved; run the same command to resume.")
     finally:
         LOCK.unlink(missing_ok=True)
