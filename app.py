@@ -226,7 +226,7 @@ input{background:#100e16;color:white;width:100%;margin:5px 0 10px}button,.button
 small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overflow:hidden;margin-top:8px}.bar span{display:block;height:100%;background:#b78ad8}
 </style></head><body>
 <header><h1>Operation McDonald</h1><p>Mobile creator research & authorized clip production</p></header>
-<main><p style="margin:0 0 12px"><a class="button secondary" href="/scout-status">Open Scout Video Status</a></p>
+<main><p style="margin:0 0 12px"><a class="button secondary" href="/scout-status">Open Scout Video Status</a> <a class="button secondary" href="/scout-intelligence">Open Scout Intelligence</a></p>
 {% with messages = get_flashed_messages() %}{% for message in messages %}<div class="card">{{message}}</div>{% endfor %}{% endwith %}
 <section class="card"><h2>YouTube API key</h2>
 <p class="muted">{% if api_key_configured %}A key is saved locally on this device. The key itself is never displayed.{% else %}No API key is configured on this device yet. Add the existing key from Google Cloud here.{% endif %}</p>
@@ -591,6 +591,79 @@ def upload():
 @app.route("/outputs/<path:filename>")
 def download_clip(filename):
     return send_from_directory(OUTPUT_DIR, filename, as_attachment=True)
+
+
+@app.route("/scout-intelligence")
+def scout_intelligence():
+    """Display Scout Brain's explainable public-metadata ranking report."""
+    report_file = BASE_DIR / "data" / "scout_intelligence.json"
+    report = {}
+    try:
+        report = json.loads(report_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        pass
+    topics = report.get("topic_summaries", [])
+    candidates = report.get("top_candidates", [])
+    page = """
+    <!doctype html><html lang="en"><head>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="refresh" content="60">
+    <meta name="theme-color" content="#111018"><title>Scout Intelligence</title>
+    <style>
+    :root{color-scheme:dark}body{margin:0;background:#111018;color:#f4f0f8;font:14px system-ui}
+    main{max-width:1100px;margin:auto;padding:18px}.card{background:#1c1924;border:1px solid #393044;border-radius:14px;padding:16px;margin:12px 0}
+    h1{font-size:22px}p,small,.muted{color:#b9afc5}a{color:#e0c5f6}
+    .tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:650px}
+    th,td{text-align:right;padding:9px;border-bottom:1px solid #393044}th:first-child,td:first-child{text-align:left}
+    .pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#342b40}
+    </style></head><body><main>
+    <p><a href="/">← Dashboard</a> · <a href="/scout-status">Video status</a></p>
+    <h1>Scout Brain · Intelligence report</h1>
+    <section class="card">
+      {% if report %}
+      <b>Report updated:</b> {{report.get('generated_at','Unknown')}}<br>
+      <b>Valid snapshots:</b> {{report.get('valid_snapshot_records',0)}} ·
+      <b>Tracked pairs:</b> {{report.get('unique_video_topic_pairs',0)}} ·
+      <b>Malformed skipped:</b> {{report.get('malformed_records_skipped',0)}}
+      <p>This is an explainable metadata heuristic, not a trained model or a prediction of virality. It ranks public discovery metrics only.</p>
+      {% else %}
+      <b>No Scout Brain report yet.</b>
+      <p class="muted">Start or resume train_scout.py. A report is generated after each completed collection round.</p>
+      {% endif %}
+    </section>
+    <section class="card"><h2>Topic comparison</h2>
+      {% if topics %}<div class="tablewrap"><table><thead><tr>
+      <th>Topic</th><th>Tracked videos</th><th>Snapshots</th><th>Median views/hour</th><th>Median engagement</th><th>Median score</th><th>Sample</th>
+      </tr></thead><tbody>
+      {% for topic in topics %}<tr>
+      <td>{{topic.get('category','')}}</td><td>{{topic.get('tracked_video_count',0)}}</td>
+      <td>{{topic.get('snapshot_count',0)}}</td><td>{{topic.get('median_views_per_hour',0)}}</td>
+      <td>{{"%.2f"|format(topic.get('median_engagement_rate',0)*100)}}%</td>
+      <td>{{topic.get('median_brain_score',0)}} / 100</td><td>{{topic.get('sample_status','')}}</td>
+      </tr>{% endfor %}</tbody></table></div>
+      {% else %}<p class="muted">Topic summaries will appear after Scout collects data.</p>{% endif %}
+    </section>
+    <section class="card"><h2>Highest-ranked public-metadata candidates</h2>
+      {% if candidates %}<div class="tablewrap"><table><thead><tr>
+      <th>Video</th><th>Topic</th><th>Brain score</th><th>Views/hour</th><th>Engagement</th><th>Observed views/hour</th><th>Snapshots</th>
+      </tr></thead><tbody>
+      {% for item in candidates %}<tr>
+      <td><a href="{{item.get('watch_url','#')}}" target="_blank" rel="noopener">{{item.get('title','Untitled')}}</a><br><small>{{item.get('channel_title','')}}</small></td>
+      <td>{{item.get('category','')}}</td><td>{{item.get('scout_brain_score',0)}} / 100</td>
+      <td>{{item.get('views_per_hour',0)}}</td>
+      <td>{{"%.2f"|format(item.get('engagement_rate',0)*100)}}%</td>
+      <td>{{item.get('observed_views_per_hour') if item.get('observed_views_per_hour') is not none else 'Awaiting second snapshot'}}</td>
+      <td>{{item.get('snapshot_count',0)}}</td>
+      </tr>{% endfor %}</tbody></table></div>
+      {% else %}<p class="muted">No candidates have been ranked yet.</p>{% endif %}
+    </section>
+    <section class="card"><b>Scoring components</b>
+      <p class="muted">35% view velocity · 25% engagement rate · 25% observed momentum · 15% snapshot confidence and freshness.</p>
+      <p class="muted">A high metadata score does not grant permission to use footage. Clip production must use local media the user owns or is authorized to edit, with human review before publishing.</p>
+    </section>
+    </main></body></html>
+    """
+    return render_template_string(page, report=report, topics=topics, candidates=candidates)
 
 
 @app.route("/scout-status")
