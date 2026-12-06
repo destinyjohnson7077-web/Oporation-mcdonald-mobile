@@ -108,3 +108,14 @@ Only after sufficient clean labels exist, train and evaluate a model. Keep held-
 ## Current baseline
 
 The current `intelligence/clip_intelligence.py` module uses FFmpeg silence detection and scene-change counts. Its score is a transparent heuristic, not a trained model or virality prediction. The existing `train_scout.py` collects a limited amount of public YouTube metadata; it does not train a predictive model.
+
+
+## Implementation update — Dataset Discovery Engine v1
+
+Implemented in the repository:
+- `intelligence/dataset_discovery.py`: standard-library-only metadata discovery CLI.
+- `config/dataset_sources.json`: source registry with three active adapters (Hugging Face, Zenodo, Data.gov CKAN) and planned source entries.
+- `tests/test_dataset_discovery.py`: unit tests for conservative license classification, relevance scoring, stable IDs, and active-source boundaries.
+- Local SQLite metadata registry at `data/dataset_registry.sqlite3` (created on first run; ignored local data).
+
+The first release is deliberately metadata-only. It does not fetch dataset payload files. The license classifier is a triage aid, not legal approval. All imported records still require source-level review.
