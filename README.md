@@ -56,3 +56,21 @@ The pool is stored locally in `data/clip_pool.json`, which is ignored by Git. Yo
 
 ## Notes
 This is the initial repository foundation. The clipper creates short vertical excerpts from locally uploaded, authorized source files. Advanced speech-based highlight ranking and caption transcription are follow-on features, not yet implemented.
+
+
+## 10-hour AI Scout research run
+
+The repository includes `train_scout.py`, a Termux research collector for four topic groups: Minecraft, Reddit story-time videos, Fortnite, and GTA. It searches recent (last 30 days), short-duration YouTube videos, gathers public metadata (views, likes, comments, upload date, and duration), calculates views-per-hour and engagement signals, and saves a local JSONL dataset plus a topic profile.
+
+Start the app's dashboard once to save your YouTube API key locally, then in Termux run:
+
+```bash
+cd ~/OperationMcDonaldMobile
+python train_scout.py
+```
+
+The run lasts up to 10 hours and checks the topic groups hourly. Keep Termux running; Android may stop background work, so disable battery optimization for Termux if needed. If installed, `termux-wake-lock` can help keep the device awake (run `termux-wake-lock` in a separate Termux session before starting).
+
+Outputs are local only: `data/scout_training_data.jsonl` and `data/scout_topic_profile.json`. They are ignored by Git and never include API credentials. The collector uses YouTube Data API search quota (roughly 800 units per full hourly round with these eight queries; actual use may vary) and can stop early if quota or connectivity fails.
+
+**Important:** This is a 10-hour research/data-collection run, not a guarantee of a trained machine-learning model. It collects examples and calibrates observable topic momentum; a true personalized model needs enough labeled Good pick/Poor pick feedback. YouTube's API does not provide reliable vertical-orientation data or authoritative live player counts for Fortnite/GTA, so the collector uses recent upload activity, views-per-hour, and engagement as public interest proxies. It does not download videos or bypass creator permissions.
