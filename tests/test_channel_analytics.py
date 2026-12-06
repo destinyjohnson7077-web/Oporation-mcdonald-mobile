@@ -81,6 +81,26 @@ class ChannelAnalyticsTests(unittest.TestCase):
         self.assertEqual(band60["sample_warning"], "Small sample")
         self.assertEqual(band80["sample_count"], 1)
 
+    def test_fetch_all_analytics_pages_combines_rows_and_stops_on_short_page(self):
+        from intelligence.channel_analytics import fetch_all_analytics_pages
+        calls = []
+        def query(start, size):
+            calls.append((start, size))
+            if start == 1:
+                return {"columnHeaders": [{"name": "video"}],
+                        "rows": [[f"v{i}"] for i in range(size)]}
+            return {"columnHeaders": [], "rows": [["last"]]}
+        result = fetch_all_analytics_pages(query, page_size=3)
+        self.assertEqual(calls, [(1, 3), (4, 3)])
+        self.assertEqual(len(result["rows"]), 4)
+        self.assertEqual(result["rows"][-1], ["last"])
+        self.assertEqual(result["columnHeaders"], [{"name": "video"}])
+
+    def test_fetch_all_analytics_pages_rejects_invalid_page_size(self):
+        from intelligence.channel_analytics import fetch_all_analytics_pages
+        with self.assertRaises(ValueError):
+            fetch_all_analytics_pages(lambda *_: {}, page_size=201)
+
     def test_upsert_replaces_same_video_reporting_window_atomically(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "analytics.jsonl"
