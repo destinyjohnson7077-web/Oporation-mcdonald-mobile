@@ -44,5 +44,10 @@ Start the app and paste your existing YouTube Data API v3 key into the **YouTube
 
 For a key used by a local Termux app, set Google Cloud **Application restrictions** to **None** and keep **API restrictions** limited to **YouTube Data API v3**. If Google reports that the API is disabled, enable YouTube Data API v3 in the same Google Cloud project that owns the key. Never paste API keys, OAuth client secrets, or access tokens into GitHub or chat.
 
+## Clip Pool
+Search results can be added to the local Clip Pool from the dashboard. New entries start as **Permission required**. Confirm that you have editing permission from the creator or rightsholder before marking an entry authorized. An authorized entry still requires you to provide the authorized source video file in the clip-creation form; YouTube search metadata is not downloadable footage.
+
+The pool is stored locally in `data/clip_pool.json`, which is ignored by Git. You can remove individual videos or flag and remove a creator; flagged creators are blocked from being added again on that device.
+
 ## Notes
 This is the initial repository foundation. The clipper creates short vertical excerpts from locally uploaded, authorized source files. Advanced speech-based highlight ranking and caption transcription are follow-on features, not yet implemented.
