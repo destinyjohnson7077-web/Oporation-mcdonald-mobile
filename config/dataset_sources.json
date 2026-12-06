@@ -24,13 +24,13 @@
     },
     {
       "id": "ckan_datagov",
-      "name": "Data.gov CKAN",
+      "name": "Data.gov Catalog API v4",
       "kind": "open_data_catalog",
       "enabled": true,
-      "endpoint": "https://catalog.data.gov/api/3/action/package_search",
-      "terms_url": "https://www.data.gov/privacy-policy/",
+      "endpoint": "https://api.gsa.gov/technology/datagov/v4/search",
+      "terms_url": "https://resources.data.gov/catalog-api/",
       "adapter": "ckan_datagov",
-      "notes": "CKAN catalog metadata only; each dataset license still needs review."
+      "notes": "Current v4 catalog metadata API; uses low-quota DEMO_KEY for initial testing. Replace with a personal api.data.gov key for regular use; each dataset license still needs review."
     },
     {
       "id": "openml",
