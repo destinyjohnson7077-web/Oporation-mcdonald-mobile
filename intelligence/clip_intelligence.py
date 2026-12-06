@@ -78,7 +78,7 @@ def detect_scene_changes(video: Path, threshold: float = 0.30) -> list[float]:
     result = _run([
         "ffmpeg", "-hide_banner", "-i", str(video), "-an",
         "-vf", f"select='gt(scene,{threshold})',showinfo",
-        "-vsync", "0", "-f", "null", "-"
+        "-fps_mode", "passthrough", "-f", "null", "-"
     ])
     times = []
     for line in result.stderr.splitlines():
