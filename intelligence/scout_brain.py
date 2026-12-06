@@ -145,12 +145,28 @@ def _candidate(rows: list[dict[str, Any]]) -> dict[str, Any]:
         age_days = max(0.0, (datetime.now(timezone.utc) - collected_at).total_seconds() / 86400)
         freshness = max(0.0, 1.0 - age_days / 7.0)
     confidence = min(100.0, 25.0 * snapshot_count) * freshness
+    # Normalize the observed growth against the video's lifetime baseline.
+    # Clamp noisy ratios so a tiny denominator cannot dominate the ranking.
+    acceleration_score = 50.0 if observed_velocity is None else min(
+        100.0, max(0.0, (observed_velocity / max(velocity, 25.0)) * 50.0)
+    )
     score = (
         velocity_score * 0.35
         + engagement_score * 0.25
-        + momentum_score * 0.25
+        + acceleration_score * 0.25
         + confidence * 0.15
     )
+    trend_score = int(round(min(1000.0, max(0.0, score * 10.0))))
+    if snapshot_count < 2:
+        recommendation = "collect_more_data"
+    elif confidence < 35:
+        recommendation = "stale_or_low_confidence"
+    elif trend_score >= 750:
+        recommendation = "priority_review"
+    elif trend_score >= 500:
+        recommendation = "promising_review"
+    else:
+        recommendation = "monitor"
     return {
         "video_id": str(latest.get("video_id", "")),
         "category": str(latest.get("category", "")),
@@ -168,11 +184,14 @@ def _candidate(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "components": {
             "velocity": round(velocity_score, 1),
             "engagement": round(engagement_score, 1),
-            "momentum": round(momentum_score, 1),
+            "momentum": round(acceleration_score, 1),
             "data_confidence": round(confidence, 1),
         },
         "momentum_status": momentum_status,
         "scout_brain_score": round(score, 1),
+        "trend_rating": trend_score,
+        "recommendation": recommendation,
+        "data_confidence": round(confidence, 1),
         "score_type": "explainable_metadata_heuristic_not_a_prediction",
     }
 
@@ -185,6 +204,11 @@ def build_report(input_path: str | Path, output_path: str | Path | None = None,
         key=lambda item: (item["scout_brain_score"], item["views_per_hour"]),
         reverse=True,
     )
+    topic_positions: dict[str, int] = defaultdict(int)
+    for overall_rank, item in enumerate(candidates, start=1):
+        topic_positions[item["category"]] += 1
+        item["overall_rank"] = overall_rank
+        item["topic_rank"] = topic_positions[item["category"]]
 
     by_topic: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for item in candidates:
@@ -199,6 +223,7 @@ def build_report(input_path: str | Path, output_path: str | Path | None = None,
             "median_views_per_hour": round(median(item["views_per_hour"] for item in items), 2),
             "median_engagement_rate": round(median(item["engagement_rate"] for item in items), 6),
             "median_brain_score": round(median(item["scout_brain_score"] for item in items), 1),
+            "median_trend_rating": int(round(median(item["trend_rating"] for item in items))),
             "sample_status": "early_sample" if len(items) < 5 else "provisional_comparison",
             "note": "Topic comparisons are provisional and should not be treated as causal or predictive.",
         })
@@ -213,7 +238,7 @@ def build_report(input_path: str | Path, output_path: str | Path | None = None,
         "topic_summaries": topics,
         "top_candidates": candidates[:max(1, min(int(top_n), 100))],
         "method": {
-            "name": "Scout Brain v1",
+            "name": "Scout Brain v2",
             "type": "deterministic_metadata_heuristic",
             "weights": {
                 "views_velocity": 0.35,
@@ -224,10 +249,12 @@ def build_report(input_path: str | Path, output_path: str | Path | None = None,
             "limitations": [
                 "This is not a trained machine-learning model or a guarantee of future performance.",
                 "Public metadata does not expose arbitrary-video retention, swipe-away rate, or audience satisfaction.",
-                "One snapshot cannot measure momentum; it receives a neutral momentum component and low confidence.",
+                "One snapshot cannot measure momentum; it receives a neutral acceleration component and low confidence.",
                 "Topic comparisons are observational and may be biased by search phrases, upload age, and creator audience size.",
                 "Public discovery metadata is not permission to download, edit, or publish source footage.",
                 "Only analyze and clip local media that the user owns or is authorized to edit.",
+                "Trend ratings are a 0-1000 rescaling of the heuristic score, not a probability or forecast.",
+                "Recommendations prioritize human review; they never authorize footage use or automatic publishing.",
             ],
         },
     }
