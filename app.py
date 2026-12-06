@@ -25,6 +25,10 @@ YOUTUBE_API_KEY = ""
 
 CLIENT_SECRET_FILE = BASE_DIR / "client_secret.json"
 TOKEN_FILE = BASE_DIR / "token.json"
+# Local-only development exception: OAuth callback is bound to localhost on this device.
+# Do not expose this Flask server to the public internet with this setting enabled.
+os.environ.setdefault("OAUTHLIB_INSECURE_TRANSPORT", "1")
+
 REDIRECT_URI = "http://localhost:5000/oauth2callback"
 SCOPES = ["https://www.googleapis.com/auth/youtube.readonly"]
 
