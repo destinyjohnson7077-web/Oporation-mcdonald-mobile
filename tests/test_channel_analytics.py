@@ -73,13 +73,24 @@ class ChannelAnalyticsTests(unittest.TestCase):
             {"scout_brain_score": "invalid", "views": 999999},
         ]
         result = summarize_score_outcomes(joined)
-        band60 = next(row for row in result if row["score_band"] == "60–79")
+        band60 = next(row for row in result if row["score_band"] == "60–<80")
         band80 = next(row for row in result if row["score_band"] == "80–100")
         self.assertEqual(band60["sample_count"], 2)
         self.assertEqual(band60["median_views"], 200)
         self.assertEqual(band60["median_average_view_percentage"], 50)
         self.assertEqual(band60["sample_warning"], "Small sample")
         self.assertEqual(band80["sample_count"], 1)
+
+    def test_fractional_scout_scores_are_assigned_to_contiguous_bands(self):
+        from intelligence.channel_analytics import summarize_score_outcomes
+        scores = [19.5, 20, 39.9, 40, 59.9, 60, 79.9, 80, 100]
+        result = summarize_score_outcomes([
+            {"scout_brain_score": score, "views": int(score * 10)}
+            for score in scores
+        ])
+        self.assertEqual([row["sample_count"] for row in result], [1, 2, 2, 2, 2])
+        self.assertEqual(result[0]["score_band"], "0–<20")
+        self.assertEqual(result[-1]["score_band"], "80–100")
 
     def test_fetch_all_analytics_pages_combines_rows_and_stops_on_short_page(self):
         from intelligence.channel_analytics import fetch_all_analytics_pages
