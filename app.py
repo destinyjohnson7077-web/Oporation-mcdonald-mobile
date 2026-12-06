@@ -691,23 +691,24 @@ def scout_intelligence():
     </section>
     <section class="card"><h2>Topic comparison</h2>
       {% if topics %}<div class="tablewrap"><table><thead><tr>
-      <th>Topic</th><th>Tracked videos</th><th>Snapshots</th><th>Median views/hour</th><th>Median engagement</th><th>Median score</th><th>Sample</th>
+      <th>Topic</th><th>Tracked videos</th><th>Snapshots</th><th>Median views/hour</th><th>Median engagement</th><th>Median score</th><th>Median trend / 1000</th><th>Sample</th>
       </tr></thead><tbody>
       {% for topic in topics %}<tr>
       <td>{{topic.get('category','')}}</td><td>{{topic.get('tracked_video_count',0)}}</td>
       <td>{{topic.get('snapshot_count',0)}}</td><td>{{topic.get('median_views_per_hour',0)}}</td>
       <td>{{"%.2f"|format(topic.get('median_engagement_rate',0)*100)}}%</td>
-      <td>{{topic.get('median_brain_score',0)}} / 100</td><td>{{topic.get('sample_status','')}}</td>
+      <td>{{topic.get('median_brain_score',0)}} / 100</td><td>{{topic.get('median_trend_rating',0)}}</td><td>{{topic.get('sample_status','')}}</td>
       </tr>{% endfor %}</tbody></table></div>
       {% else %}<p class="muted">Topic summaries will appear after Scout collects data.</p>{% endif %}
     </section>
     <section class="card"><h2>Highest-ranked public-metadata candidates</h2>
       {% if candidates %}<div class="tablewrap"><table><thead><tr>
-      <th>Video</th><th>Topic</th><th>Brain score</th><th>Views/hour</th><th>Engagement</th><th>Observed views/hour</th><th>Snapshots</th>
+      <th>Video</th><th>Topic</th><th>Brain score</th><th>Trend / 1000</th><th>Priority</th><th>Views/hour</th><th>Engagement</th><th>Observed views/hour</th><th>Snapshots</th>
       </tr></thead><tbody>
       {% for item in candidates %}<tr>
       <td><a href="{{item.get('watch_url','#')}}" target="_blank" rel="noopener">{{item.get('title','Untitled')}}</a><br><small>{{item.get('channel_title','')}}</small></td>
-      <td>{{item.get('category','')}}</td><td>{{item.get('scout_brain_score',0)}} / 100</td>
+      <td>{{item.get('category','')}} · #{{item.get('topic_rank','—')}}</td><td>{{item.get('scout_brain_score',0)}} / 100</td>
+      <td>{{item.get('trend_rating',0)}}</td><td>{{item.get('recommendation','monitor')|replace('_',' ')|title}}</td>
       <td>{{item.get('views_per_hour',0)}}</td>
       <td>{{"%.2f"|format(item.get('engagement_rate',0)*100)}}%</td>
       <td>{{item.get('observed_views_per_hour') if item.get('observed_views_per_hour') is not none else 'Awaiting second snapshot'}}</td>
@@ -744,7 +745,7 @@ def scout_intelligence():
       </tbody></table></div>
     </section>
     <section class="card"><b>Scoring components</b>
-      <p class="muted">35% view velocity · 25% engagement rate · 25% observed momentum · 15% snapshot confidence and freshness.</p>
+      <p class="muted">35% view velocity · 25% engagement rate · 25% observed growth acceleration · 15% snapshot confidence and freshness. Trend rating is the same heuristic rescaled to 0–1000; priority labels only queue human review.</p>
       <p class="muted">A high metadata score does not grant permission to use footage. Clip production must use local media the user owns or is authorized to edit, with human review before publishing.</p>
     </section>
     </main></body></html>
