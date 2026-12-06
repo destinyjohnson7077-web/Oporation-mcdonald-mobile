@@ -647,6 +647,9 @@ def scout_intelligence():
         pass
     topics = report.get("topic_summaries", [])
     candidates = report.get("top_candidates", [])
+    from intelligence.channel_analytics import read_analytics_records, join_first_party_outcomes
+    analytics_path = BASE_DIR / "data" / "channel_video_analytics.jsonl"
+    own_outcomes = join_first_party_outcomes(candidates, read_analytics_records(analytics_path))
     page = """
     <!doctype html><html lang="en"><head>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -700,13 +703,28 @@ def scout_intelligence():
       </tr>{% endfor %}</tbody></table></div>
       {% else %}<p class="muted">No candidates have been ranked yet.</p>{% endif %}
     </section>
+    <section class="card"><h2>Your channel · matched first-party outcomes</h2>
+      <p class="muted">Only exact video-ID matches between Scout candidates and your locally saved YouTube Analytics are shown. These are observed outcomes, not predictions or competitor metrics.</p>
+      {% if own_outcomes %}<div class="tablewrap"><table><thead><tr>
+      <th>Video</th><th>Scout score</th><th>Views</th><th>Engaged views</th><th>Avg. view duration</th><th>Avg. viewed</th><th>Watch minutes</th><th>Likes</th><th>Comments</th><th>Shares</th><th>Subs gained</th>
+      </tr></thead><tbody>
+      {% for item in own_outcomes %}<tr>
+      <td>{{item.get('title','Untitled')}}</td><td>{{item.get('scout_brain_score','—')}}</td>
+      <td>{{item.get('views','—')}}</td><td>{{item.get('engagedViews','—')}}</td>
+      <td>{{item.get('averageViewDuration','—')}}</td><td>{{item.get('averageViewPercentage','—')}}%</td>
+      <td>{{item.get('estimatedMinutesWatched','—')}}</td><td>{{item.get('likes','—')}}</td>
+      <td>{{item.get('comments','—')}}</td><td>{{item.get('shares','—')}}</td>
+      <td>{{item.get('subscribersGained','—')}}</td>
+      </tr>{% endfor %}</tbody></table></div>
+      {% else %}<p class="muted">No exact matches yet. Sync your channel analytics from Channel Intelligence after connecting YouTube. Scout will not guess or infer matches.</p>{% endif %}
+    </section>
     <section class="card"><b>Scoring components</b>
       <p class="muted">35% view velocity · 25% engagement rate · 25% observed momentum · 15% snapshot confidence and freshness.</p>
       <p class="muted">A high metadata score does not grant permission to use footage. Clip production must use local media the user owns or is authorized to edit, with human review before publishing.</p>
     </section>
     </main></body></html>
     """
-    return render_template_string(page, report=report, topics=topics, candidates=candidates)
+    return render_template_string(page, report=report, topics=topics, candidates=candidates, own_outcomes=own_outcomes)
 
 
 @app.route("/scout-status")
