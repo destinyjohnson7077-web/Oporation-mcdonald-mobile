@@ -104,13 +104,13 @@ The collector caps itself at 60 YouTube search requests (four per hourly round, 
 
 ## Reliability and entertainment research
 
-The 10-hour collector now supports append-only data checkpoints, atomic progress files, a log, temporary-network retries, a single-run lock, stale-lock recovery, and resume without duplicating already-recorded video/topic pairs. It caps itself at 80 YouTube search requests per run to leave quota room for interactive searches. YouTube quota allocations and request buckets can change; check the current Google Cloud quota page before running.
+The 12-hour Scout collector supports append-only metric snapshots, view/like/comment deltas, atomic progress files, a log, temporary-network retries, a single-run lock, stale-lock recovery, and resume from the latest saved snapshot. It caps itself at 60 YouTube search requests per run to leave quota room for interactive searches. YouTube quota allocations and request buckets can change; check the current Google Cloud quota page before running.
 
 Before a long run on Android:
 1. Open Android Settings → Apps → Termux → Battery and set battery use to **Unrestricted** (wording varies by device).
 2. In Termux, run `termux-wake-lock` before starting the collector. This helps prevent sleep but does not guarantee Android will never stop the process.
-3. Run `python train_scout.py`. Keep Termux available and check `data/scout_training.log` and `data/scout_topic_profile.json` for progress.
-4. If Termux or the phone restarts, open Termux and run the same command again. The collector resumes from saved records and avoids duplicate video/topic rows. Do not delete the local data folder if you want to resume.
+3. Start the background run with `nohup python train_scout.py > data/scout_console.log 2>&1 &`. Check `data/scout_training.log` and `data/scout_topic_profile.json` for progress.
+4. If Termux or the phone restarts, open Termux and run the same background command again. The collector resumes from saved metric history. Do not delete the local data folder if you want to resume.
 5. When finished, release the wake lock with `termux-wake-unlock`.
 
 Read `GRABBY_ENTERTAINMENT_RESEARCH.md` for the topic map, clip-quality signals, scoring roadmap, platform metric limitations, and compliance guidance.
