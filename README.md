@@ -92,3 +92,10 @@ Read `GRABBY_ENTERTAINMENT_RESEARCH.md` for the topic map, clip-quality signals,
 ### Reddit data boundary
 
 Reddit's current policies require approval for Reddit API data access and prohibit AI/ML training on Reddit data without express written permission from the relevant rightsholders. This project therefore treats "Reddit stories" as a topic category only; it does not scrape Reddit posts/comments or use them as training examples. Use original scripts, licensed submissions, or creator-authorized story material instead.
+
+
+## Monetization and attention engineering
+
+See `MONETIZATION_AND_ATTENTION_ENGINEERING.md` for the monetization strategy, YPP eligibility distinctions, reused-content and originality gates, category-specific editorial playbooks, AI scoring architecture, analytics plan, controlled experiments, and pre-publish go/no-go checklist.
+
+The app's existing discovery score is not a prediction of monetization eligibility or revenue. Rights clearance, substantial original contribution, advertiser suitability, and human review are mandatory separate checks. Never forecast revenue from views alone.
