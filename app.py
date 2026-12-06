@@ -569,7 +569,9 @@ def sync_channel_analytics():
     from datetime import date, timedelta
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
-    from intelligence.channel_analytics import normalize_analytics_rows, upsert_analytics_records
+    from intelligence.channel_analytics import (
+        normalize_analytics_rows, upsert_analytics_records, fetch_all_analytics_pages,
+    )
 
     end_date = date.today() - timedelta(days=2)
     start_date = end_date - timedelta(days=27)
@@ -577,14 +579,20 @@ def sync_channel_analytics():
         creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES)
         analytics = build("youtubeAnalytics", "v2", credentials=creds, cache_discovery=False)
         metrics = "views,engagedViews,averageViewDuration,averageViewPercentage,estimatedMinutesWatched,likes,comments,shares,subscribersGained,estimatedRevenue"
-        args = {"ids": "channel==MINE", "startDate": start_date.isoformat(),
-                "endDate": end_date.isoformat(), "dimensions": "video",
-                "metrics": metrics, "sort": "-views", "maxResults": 200}
+        base_args = {"ids": "channel==MINE", "startDate": start_date.isoformat(),
+                     "endDate": end_date.isoformat(), "dimensions": "video",
+                     "metrics": metrics, "sort": "-views"}
+
+        def query_page(start_index, page_size):
+            args = dict(base_args, startIndex=start_index, maxResults=page_size)
+            return analytics.reports().query(**args).execute()
+
         try:
-            response = analytics.reports().query(**args).execute()
+            response = fetch_all_analytics_pages(query_page, page_size=200)
         except Exception:
-            args["metrics"] = metrics.replace(",estimatedRevenue", "")
-            response = analytics.reports().query(**args).execute()
+            # If revenue access is unavailable, retry all pages with audience metrics.
+            base_args["metrics"] = metrics.replace(",estimatedRevenue", "")
+            response = fetch_all_analytics_pages(query_page, page_size=200)
         headers = [column.get("name", "") for column in response.get("columnHeaders", [])]
         records = normalize_analytics_rows(headers, response.get("rows", []),
             start_date=start_date.isoformat(), end_date=end_date.isoformat())
