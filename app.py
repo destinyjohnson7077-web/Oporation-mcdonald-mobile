@@ -554,10 +554,46 @@ def analytics_dashboard():
     {% for row in report %}<tr>{% for value in row %}<td>{{"%.2f"|format(value) if value is number else value}}</td>{% endfor %}</tr>{% endfor %}
     </tbody></table></div><p>Revenue is estimated reporting data, not a guaranteed payout.</p>
     {% else %}<p>No video-level analytics rows were returned for this period yet.</p>{% endif %}{% endif %}</section>
-    <section class="card"><b>How Scout will use this</b><p>These results are the first feedback source for comparing published-video outcomes with Scout's predictions. They are channel analytics, not public competitor data or a trained AI model.</p></section>
+    <section class="card"><b>Save first-party outcomes for Scout</b><p>Use this button to explicitly save the latest 28-day, read-only analytics for your own channel. Data is stored only on this device in an ignored local file, separate from public competitor snapshots.</p><form method="post" action="/analytics/sync"><button type="submit">Sync my channel analytics locally</button></form></section><section class="card"><b>How Scout will use this</b><p>These results are the first feedback source for comparing published-video outcomes with Scout's predictions. They are channel analytics, not public competitor data or a trained AI model.</p></section>
     </main></body></html>
     """
     return render_template_string(page, headers=headers, report=report, error=error, warning=warning)
+
+
+@app.route("/analytics/sync", methods=["POST"])
+def sync_channel_analytics():
+    """Explicitly sync read-only analytics for the authenticated user's channel."""
+    if get_youtube_client() is None:
+        flash("Connect your YouTube account first.")
+        return redirect(url_for("index"))
+    from datetime import date, timedelta
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+    from intelligence.channel_analytics import normalize_analytics_rows, upsert_analytics_records
+
+    end_date = date.today() - timedelta(days=2)
+    start_date = end_date - timedelta(days=27)
+    try:
+        creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES)
+        analytics = build("youtubeAnalytics", "v2", credentials=creds, cache_discovery=False)
+        metrics = "views,engagedViews,averageViewDuration,averageViewPercentage,estimatedMinutesWatched,likes,comments,shares,subscribersGained,estimatedRevenue"
+        args = {"ids": "channel==MINE", "startDate": start_date.isoformat(),
+                "endDate": end_date.isoformat(), "dimensions": "video",
+                "metrics": metrics, "sort": "-views", "maxResults": 200}
+        try:
+            response = analytics.reports().query(**args).execute()
+        except Exception:
+            args["metrics"] = metrics.replace(",estimatedRevenue", "")
+            response = analytics.reports().query(**args).execute()
+        headers = [column.get("name", "") for column in response.get("columnHeaders", [])]
+        records = normalize_analytics_rows(headers, response.get("rows", []),
+            start_date=start_date.isoformat(), end_date=end_date.isoformat())
+        path = BASE_DIR / "data" / "channel_video_analytics.jsonl"
+        total = upsert_analytics_records(path, records)
+        flash(f"Synced {len(records)} of your channel analytics rows. {total} unique video/reporting-window records are saved locally.")
+    except Exception as exc:
+        flash("Analytics sync failed: " + str(exc))
+    return redirect(url_for("analytics_dashboard"))
 
 
 @app.route("/disconnect")
