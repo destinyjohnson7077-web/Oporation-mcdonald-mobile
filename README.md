@@ -69,23 +69,38 @@ This is the first outcome-feedback foundation for Scout. It does not yet automat
 This is the initial repository foundation. The clipper creates short vertical excerpts from locally uploaded, authorized source files. Advanced speech-based highlight ranking and caption transcription are follow-on features, not yet implemented.
 
 
-## 10-hour AI Scout research run
+## 12-hour AI Scout overnight learning run
 
-The repository includes `train_scout.py`, a Termux research collector for four topic groups: Minecraft, Reddit story-time videos, Fortnite, and GTA. It searches recent (last 30 days), short-duration YouTube videos, gathers public metadata (views, likes, comments, upload date, and duration), calculates views-per-hour and engagement signals, and saves a local JSONL dataset plus a topic profile.
+The repository includes `train_scout.py`, a resumable 12-hour research and feature-collection run for Minecraft, storytime-topic searches, Fortnite, and GTA. It samples public YouTube video metadata hourly, including views, likes, comments, duration, upload age, views-per-hour, engagement rate, and changes in views/likes/comments since the previous snapshot. It rotates the two search phrases per topic group to keep the planned run within a conservative API request cap.
 
-Start the app's dashboard once to save your YouTube API key locally, then in Termux run:
+At startup, it also scans up to 20 locally rendered clips in `outputs/` (if present) using the existing FFmpeg clip-intelligence module. It records silence/scene-change signals and candidate timestamps in a separate local feature file. It does not download or watch arbitrary YouTube videos, and it does not analyze files outside the app's local `outputs/` folder.
+
+Start the app dashboard once to save your YouTube Data API v3 key locally. Then run:
 
 ```bash
-cd ~/OperationMcDonaldMobile
-python train_scout.py
+cd ~/OperationMcDonaldMobile-Git
+termux-wake-lock
+nohup python train_scout.py > data/scout_console.log 2>&1 &
 ```
 
-The run lasts up to 10 hours and checks the topic groups hourly. Keep Termux running; Android may stop background work, so disable battery optimization for Termux if needed. If installed, `termux-wake-lock` can help keep the device awake (run `termux-wake-lock` in a separate Termux session before starting).
+The `nohup` command lets the process continue after you close the terminal session, while `termux-wake-lock` helps prevent the phone from sleeping. Android battery restrictions can still stop Termux; set Termux battery use to **Unrestricted** in Android Settings. This is best-effort background operation, not a guarantee. Keep the phone charged and connected to Wi-Fi.
 
-Outputs are local only: `data/scout_training_data.jsonl` and `data/scout_topic_profile.json`. They are ignored by Git and never include API credentials. The collector uses YouTube Data API search quota (roughly 800 units per full hourly round with these eight queries; actual use may vary) and can stop early if quota or connectivity fails.
+Check progress with:
 
-**Important:** This is a 10-hour research/data-collection run, not a guarantee of a trained machine-learning model. It collects examples and calibrates observable topic momentum; a true personalized model needs enough labeled Good pick/Poor pick feedback. YouTube's API does not provide reliable vertical-orientation data or authoritative live player counts for Fortnite/GTA, so the collector uses recent upload activity, views-per-hour, and engagement as public interest proxies. It does not download videos or bypass creator permissions.
+```bash
+tail -n 30 data/scout_training.log
+cat data/scout_topic_profile.json
+```
 
+Outputs stay local and are ignored by Git:
+- `data/scout_training_data.jsonl` — hourly public-metric snapshots and changes.
+- `data/clip_feature_training.jsonl` — FFmpeg features from local rendered clips.
+- `data/scout_topic_profile.json` — checkpoint and run status.
+- `data/scout_training.log` and `data/scout_console.log` — run logs.
+
+The collector caps itself at 60 YouTube search requests (four per hourly round, up to 15 rounds) to preserve API quota. It may stop early if quota, connectivity, or Android process limits intervene. If interrupted, run the same command again; it resumes from the saved metric history and avoids duplicate snapshots within a round. To stop it, use `pkill -f train_scout.py`, then release the wake lock with `termux-wake-unlock`.
+
+**Important:** This is an overnight data-collection and feature-extraction run, not proof that a predictive AI model has trained. Public YouTube API data does not provide arbitrary-video audience retention, dislikes, or live concurrent viewers. Retention, average view duration, shares, subscribers gained, and estimated revenue can be collected only from the user's own authorized YouTube Analytics account, when OAuth permissions and reporting data are available. FFmpeg features are transparent heuristics; human labels and sufficient first-party outcome data are still required before training and evaluating a model. The "Reddit stories" category is a YouTube topic search only; no Reddit posts or comments are collected.
 
 ## Reliability and entertainment research
 
