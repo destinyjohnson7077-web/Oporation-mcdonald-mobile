@@ -40,7 +40,9 @@ python app.py
 Open `http://127.0.0.1:5000` in your phone browser.
 
 ## Configure YouTube search
-Open `app.py` and put your YouTube Data API v3 key in the `YOUTUBE_API_KEY` setting. Do not share the key or commit it to a public repository. If the key was previously exposed, rotate it in Google Cloud first.
+Start the app and paste your existing YouTube Data API v3 key into the **YouTube API key** section on the dashboard. The app verifies the key before saving it to `config/youtube_api_key` on your device. That path is ignored by Git and is never committed to this repository.
+
+For a key used by a local Termux app, set Google Cloud **Application restrictions** to **None** and keep **API restrictions** limited to **YouTube Data API v3**. If Google reports that the API is disabled, enable YouTube Data API v3 in the same Google Cloud project that owns the key. Never paste API keys, OAuth client secrets, or access tokens into GitHub or chat.
 
 ## Notes
 This is the initial repository foundation. The clipper creates short vertical excerpts from locally uploaded, authorized source files. Advanced speech-based highlight ranking and caption transcription are follow-on features, not yet implemented.
