@@ -1,0 +1,62 @@
+# Operation McDonald Mobile — Improvement Board
+
+Last updated: 2026-12-06
+
+This board is the source of truth for the mobile edition roadmap. Changes are implemented directly in this GitHub repository. Local datasets, API keys, OAuth tokens, source videos, and rendered clips remain on the user's device and are not committed.
+
+## Completed in this GitHub pass
+
+- [x] Upgrade Scout Brain ranking with a 0–1000 trend rating derived from its explainable 0–100 heuristic.
+- [x] Add a human-review recommendation for each candidate: collect more data, stale/low confidence, priority review, promising review, or monitor.
+- [x] Add overall and within-topic ranks to candidates.
+- [x] Add median trend ratings to topic summaries.
+- [x] Show trend rating, review priority, and topic rank on the Scout Intelligence dashboard.
+- [x] Add regression tests for trend-rating bounds, ranks, review labels, and topic summaries.
+
+## Next implementation queue
+
+### P0 — Verify and harden
+- [ ] Run the complete Python compile and unittest suite in a clean environment.
+- [ ] Verify the Scout dashboard renders when the report is absent, empty, old-format, or populated.
+- [ ] Verify existing collector checkpoints and JSONL data remain backward compatible.
+- [ ] Keep all credentials, local datasets, analytics exports, uploads, and outputs excluded from Git.
+
+### P1 — Connect intelligence to local clip selection
+- [ ] Add a local-media candidate manifest generated only from user-owned or explicitly authorized source files.
+- [ ] Rank candidate windows using silence/dead-air, scene activity, duration, and human review labels.
+- [ ] Keep the five strongest non-overlapping candidate windows per source as suggestions, not automatic publishing decisions.
+- [ ] Add a rights/permission status gate before a candidate can enter the render queue.
+- [ ] Show source filename, timestamps, quality components, and review status in the dashboard.
+
+### P2 — Better creative intelligence
+- [ ] Add optional speech transcription for authorized local files, with timestamps and a graceful no-transcription fallback.
+- [ ] Add human labels for hook clarity, stakes, escalation, payoff, context independence, and originality.
+- [ ] Keep audio/visual heuristic scores separate from creative/editorial scores.
+- [ ] Add caption review and vertical-safe-area quality checks.
+
+### P3 — First-party performance feedback
+- [ ] Continue using explicit, read-only sync of the user's own YouTube Analytics.
+- [ ] Match outcomes only by exact video ID and reporting window.
+- [ ] Track viewed-vs-swiped-away, average view duration/percentage, shares, subscribers gained, and revenue only when the API returns them.
+- [ ] Build a minimum-sample, time-aware evaluation set before fitting any predictive model.
+- [ ] Compare model results with the current baseline and retain a holdout set.
+
+### P4 — Operations and monetization readiness
+- [ ] Add an exportable pre-publish checklist for rights, originality, music, privacy, advertiser suitability, captions, and human approval.
+- [ ] Add job retry, cancellation, and persistent status recovery.
+- [ ] Add performance summaries by category and content format.
+- [ ] Never auto-publish or treat a public discovery result as permission to use footage.
+
+## Scoring contract
+
+- Brain score: explainable heuristic from 0 to 100.
+- Trend rating: brain score rescaled to 0–1000; it is not a probability, forecast, or guarantee of virality.
+- Recommendation: prioritizes human review only; it never grants rights or bypasses policy checks.
+- Public third-party metadata cannot reveal retention, viewed-vs-swiped-away, or audience satisfaction.
+- A trained predictive model requires sufficient labeled examples and first-party outcomes, plus a separate holdout evaluation.
+
+## Current implementation notes
+
+Scout Brain currently uses view velocity (35%), engagement rate (25%), observed growth acceleration (25%), and snapshot confidence/freshness (15%). A single snapshot cannot establish observed acceleration and is labeled as needing more data. Topic comparisons are provisional and should not be treated as causal.
+
+The local clip analyzer uses FFmpeg silence and scene-change signals. It does not understand speech, jokes, story context, or emotional payoff. Human review remains required.
