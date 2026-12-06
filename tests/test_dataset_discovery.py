@@ -22,6 +22,22 @@ class DatasetDiscoveryTests(unittest.TestCase):
             discovery.license_status("CC BY-NC 4.0"),
             "restricted_or_conditional_review",
         )
+        self.assertEqual(
+            discovery.license_status("cc_by_nc_4_0"),
+            "restricted_or_conditional_review",
+        )
+        self.assertEqual(
+            discovery.license_status("CC BY-ND 4.0"),
+            "restricted_or_conditional_review",
+        )
+        self.assertEqual(
+            discovery.license_status("CC BY-SA 4.0"),
+            "restricted_or_conditional_review",
+        )
+        self.assertEqual(
+            discovery.license_status("Apache-2.0"),
+            "candidate_permissive_verify_terms",
+        )
 
     def test_relevance_score(self):
         score = discovery.relevance_score(
