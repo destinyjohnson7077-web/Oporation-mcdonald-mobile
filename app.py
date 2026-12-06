@@ -506,15 +506,23 @@ def analytics_dashboard():
         from googleapiclient.discovery import build
         creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES)
         yt_analytics = build("youtubeAnalytics", "v2", credentials=creds, cache_discovery=False)
-        response = yt_analytics.reports().query(
-            ids="channel==MINE",
-            startDate=start_date.isoformat(),
-            endDate=end_date.isoformat(),
-            dimensions="video",
-            metrics="views,engagedViews,averageViewDuration,averageViewPercentage,estimatedMinutesWatched,likes,comments,shares,subscribersGained,estimatedRevenue",
-            sort="-views",
-            maxResults=25
-        ).execute()
+        query_args = {
+            "ids": "channel==MINE",
+            "startDate": start_date.isoformat(),
+            "endDate": end_date.isoformat(),
+            "dimensions": "video",
+            "metrics": "views,engagedViews,averageViewDuration,averageViewPercentage,estimatedMinutesWatched,likes,comments,shares,subscribersGained,estimatedRevenue",
+            "sort": "-views",
+            "maxResults": 25,
+        }
+        try:
+            response = yt_analytics.reports().query(**query_args).execute()
+        except Exception as monetary_exc:
+            # Revenue metrics require both the monetary OAuth scope and YPP eligibility.
+            # Keep the useful audience report available if revenue access is unavailable.
+            query_args["metrics"] = query_args["metrics"].replace(",estimatedRevenue", "")
+            response = yt_analytics.reports().query(**query_args).execute()
+            error = "Revenue data unavailable for this account or permission; showing audience metrics instead. " + str(monetary_exc)[:240]
         headers = [item.get("name", "") for item in response.get("columnHeaders", [])]
         report = response.get("rows", [])
     except Exception as exc:
