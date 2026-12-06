@@ -19,9 +19,12 @@ JOBS_DIR = BASE_DIR / "jobs"
 for folder in (UPLOAD_DIR, OUTPUT_DIR, JOBS_DIR):
     folder.mkdir(exist_ok=True)
 
-# Paste your YouTube Data API v3 key here if you want public search.
-# Never commit a real key to GitHub. Rotate any key that was previously exposed.
-YOUTUBE_API_KEY = ""
+# Keep the YouTube API key in a local, ignored file or environment variable.
+# Never commit or share the key. Rotate any key that was previously exposed.
+KEY_FILE = BASE_DIR / "config" / "youtube_api_key"
+YOUTUBE_API_KEY = os.environ.get("YOUTUBE_API_KEY", "").strip()
+if not YOUTUBE_API_KEY and KEY_FILE.is_file():
+    YOUTUBE_API_KEY = KEY_FILE.read_text(encoding="utf-8").strip()
 
 CLIENT_SECRET_FILE = BASE_DIR / "client_secret.json"
 TOKEN_FILE = BASE_DIR / "token.json"
