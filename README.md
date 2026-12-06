@@ -110,3 +110,20 @@ Reddit's current policies require approval for Reddit API data access and prohib
 See `MONETIZATION_AND_ATTENTION_ENGINEERING.md` for the monetization strategy, YPP eligibility distinctions, reused-content and originality gates, category-specific editorial playbooks, AI scoring architecture, analytics plan, controlled experiments, and pre-publish go/no-go checklist.
 
 The app's existing discovery score is not a prediction of monetization eligibility or revenue. Rights clearance, substantial original contribution, advertiser suitability, and human review are mandatory separate checks. Never forecast revenue from views alone.
+
+
+## Multi-source dataset discovery registry
+
+The metadata-only discovery engine searches three public catalog APIs: Hugging Face Datasets, Zenodo, and Data.gov's CKAN catalog. It stores normalized records in a local SQLite database at `data/dataset_registry.sqlite3`, deduplicates by stable source identity, tracks the reported license and a conservative review status, and can export a JSON metadata index.
+
+Run from the repository root:
+
+```bash
+python intelligence/dataset_discovery.py search "speech emotion recognition" --limit 25
+python intelligence/dataset_discovery.py stats
+python intelligence/dataset_discovery.py export
+```
+
+You can search a specific provider with `--providers huggingface zenodo`. Each provider returns at most 100 metadata records per query. The engine does not download dataset files, bypass gated access, or declare a dataset approved for machine-learning use. A license label is only a preliminary signal: review the dataset card, terms, provenance, attribution, privacy restrictions, and intended use before importing anything. Unknown or conditional licenses require manual review.
+
+Source definitions and planned adapters are in `config/dataset_sources.json`. OpenML, Kaggle, and AWS Registry of Open Data are listed as planned sources but are not yet active adapters.
