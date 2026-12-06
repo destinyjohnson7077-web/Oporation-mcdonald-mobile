@@ -243,7 +243,7 @@ def analyze_local_output_clips():
                 "source": "local rendered output; user-authorized project workflow",
             }
             with feature_file.open("a", encoding="utf-8") as handle:
-                handle.write(json.dumps(record, ensure_ascii=False) + "\\n")
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
             processed += 1
             log(f"Analyzed local clip {path.name}: {len(record['candidates'])} candidate windows.")
         except Exception as exc:
@@ -336,7 +336,7 @@ def main():
                                     row["hours_since_previous_snapshot"] = None
                             else:
                                 row["hours_since_previous_snapshot"] = None
-                            handle.write(json.dumps(row, ensure_ascii=False) + "\\n")
+                            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
                             latest[key] = row
                             if not previous:
                                 totals[category] += 1
