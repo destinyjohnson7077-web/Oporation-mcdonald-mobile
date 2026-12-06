@@ -173,6 +173,60 @@ def collect(yt, category, query):
         })
     return rows
 
+def analyze_local_output_clips():
+    """Analyze locally rendered clips in outputs/; never fetch or download source media."""
+    output_dir = ROOT / "outputs"
+    feature_file = DATA / "clip_feature_training.jsonl"
+    if not output_dir.is_dir():
+        log("No local outputs/ folder yet; skipping local clip analysis.")
+        return
+    supported = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
+    existing = set()
+    if feature_file.exists():
+        with feature_file.open(encoding="utf-8") as handle:
+            for line in handle:
+                try:
+                    row = json.loads(line)
+                    existing.add(row.get("file_fingerprint"))
+                except (ValueError, TypeError):
+                    continue
+    files = sorted(p for p in output_dir.iterdir() if p.is_file() and p.suffix.lower() in supported)
+    if not files:
+        log("No rendered clips found in outputs/; public-metadata collection will continue.")
+        return
+    try:
+        from intelligence.clip_intelligence import analyze_video
+    except Exception as exc:
+        log(f"Local clip analyzer unavailable; skipping clip scan: {type(exc).__name__}: {exc}")
+        return
+    processed = 0
+    for path in files[:20]:
+        try:
+            stat = path.stat()
+            fingerprint = f"{path.name}|{stat.st_size}|{stat.st_mtime_ns}"
+            if fingerprint in existing:
+                continue
+            report = analyze_video(path, clip_seconds=30, max_candidates=8)
+            record = {
+                "file_fingerprint": fingerprint,
+                "file_name": path.name,
+                "file_size_bytes": stat.st_size,
+                "analyzed_at": datetime.now(timezone.utc).isoformat(),
+                "analysis": report.get("analysis", {}),
+                "duration_seconds": report.get("duration_seconds"),
+                "candidates": report.get("candidates", []),
+                "label_status": "unlabeled_requires_human_review",
+                "source": "local rendered output; user-authorized project workflow",
+            }
+            with feature_file.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, ensure_ascii=False) + "\\n")
+            processed += 1
+            log(f"Analyzed local clip {path.name}: {len(record['candidates'])} candidate windows.")
+        except Exception as exc:
+            log(f"Clip analysis failed for {path.name}: {type(exc).__name__}: {str(exc)[:200]}")
+    log(f"Local clip scan finished: {processed} new clip feature reports. No video files were uploaded or downloaded.")
+
+
 def main():
     global STOP
     if LOCK.exists():
@@ -199,9 +253,9 @@ def main():
         started_text = old_profile.get("run_started_at")
         try:
             started = datetime.fromisoformat(started_text).timestamp() if started_text else time.time()
-        except ValueError:
+        except (ValueError, TypeError):
             started = time.time()
-        if time.time() >= started + HOURS * 3600:
+        if old_profile.get("target_hours") != HOURS or time.time() >= started + HOURS * 3600:
             started = time.time()
             old_profile = {}
         deadline = started + HOURS * 3600
@@ -211,47 +265,70 @@ def main():
             if category in totals:
                 totals[category] += 1
         search_calls = int(old_profile.get("search_calls_this_run", 0))
-        log("Starting/resuming 12-hour Scout run. Hourly metric snapshots are appended so view/like/comment changes can be measured.")
-        log("Research scope: recent YouTube short-duration candidates across Minecraft, storytime topic searches, Fortnite and GTA. No Reddit posts/comments are collected.")
+        analyze_local_output_clips()
+        log("Starting/resuming 12-hour Scout run. Hourly snapshots track views, likes, comments, engagement and metric changes.")
+        log("Four topic groups are checked hourly; their two search phrases rotate each round to stay within API quota.")
         while time.time() < deadline and not STOP:
             if search_calls + len(TOPICS) > MAX_SEARCH_CALLS_PER_RUN:
-                log("Safety quota cap reached (80 search requests). Stopping to preserve API quota.")
+                log("Safety quota cap reached (60 search requests); stopping before exhausting the API quota.")
                 break
             rounds += 1
             new_count = 0
+            round_seen = set()
             for category, queries in TOPICS.items():
-                for query in queries:
-                    if STOP:
-                        break
-                    try:
-                        search_calls += 1
-                        rows = collect(yt, category, query)
-                        with OUT.open("a", encoding="utf-8") as handle:
-                            for row in rows:
-                                key = (row["video_id"], category)
-                                if key in seen:
-                                    continue
-                                handle.write(json.dumps(row, ensure_ascii=False) + "\n")
-                                seen.add(key)
+                if STOP:
+                    break
+                query = queries[(rounds - 1) % len(queries)]
+                try:
+                    search_calls += 1
+                    rows = collect(yt, category, query)
+                    with OUT.open("a", encoding="utf-8") as handle:
+                        for row in rows:
+                            key = (row["video_id"], category)
+                            if key in round_seen:
+                                continue
+                            round_seen.add(key)
+                            previous = latest.get(key)
+                            row["snapshot_number"] = int(previous.get("snapshot_number", 0)) + 1 if previous else 1
+                            row["previous_collected_at"] = previous.get("collected_at") if previous else None
+                            row["views_delta"] = row["views"] - int(previous.get("views", row["views"])) if previous else None
+                            row["likes_delta"] = row["likes"] - int(previous.get("likes", row["likes"])) if previous else None
+                            row["comments_delta"] = row["comments"] - int(previous.get("comments", row["comments"])) if previous else None
+                            if previous:
+                                try:
+                                    prior_time = datetime.fromisoformat(previous["collected_at"])
+                                    row["hours_since_previous_snapshot"] = round(
+                                        max(0.0, (datetime.fromisoformat(row["collected_at"]) - prior_time).total_seconds() / 3600), 2
+                                    )
+                                except (KeyError, ValueError, TypeError):
+                                    row["hours_since_previous_snapshot"] = None
+                            else:
+                                row["hours_since_previous_snapshot"] = None
+                            handle.write(json.dumps(row, ensure_ascii=False) + "\\n")
+                            latest[key] = row
+                            if not previous:
                                 totals[category] += 1
-                                new_count += 1
-                    except RuntimeError as exc:
-                        log(str(exc))
-                        STOP = True
-                        break
-                    except Exception as exc:
-                        log(f"Query failed for {category} ({query}): {type(exc).__name__}: {str(exc)[:220]}")
+                            new_count += 1
+                except RuntimeError as exc:
+                    log(str(exc))
+                    STOP = True
+                except Exception as exc:
+                    log(f"Query failed for {category} ({query}): {type(exc).__name__}: {str(exc)[:220]}")
             remaining = max(0, int(deadline - time.time()))
             profile = {
                 "run_started_at": datetime.fromtimestamp(started, timezone.utc).isoformat(),
                 "last_updated_at": datetime.now(timezone.utc).isoformat(),
-                "target_hours": HOURS, "rounds_completed": rounds,
-                "unique_records": len(latest),
-                "metric_snapshots_this_round": new_count, "records_by_topic": totals,
+                "target_hours": HOURS,
+                "rounds_completed": rounds,
+                "unique_video_topic_pairs": len(latest),
+                "metric_snapshots_this_round": new_count,
+                "unique_records_by_topic": totals,
                 "search_calls_this_run": search_calls,
-                "data_file": OUT.name, "log_file": LOG.name,
+                "data_file": OUT.name,
+                "clip_features_file": "clip_feature_training.jsonl",
+                "log_file": LOG.name,
                 "status": "stopped" if STOP else ("complete" if remaining == 0 else "running"),
-                "note": "12-hour public metadata and metric-snapshot collection, not a trained predictive model. Views/likes/comments are periodically sampled; public API does not expose retention or live concurrent viewers for arbitrary videos. Short-duration filter does not prove vertical Shorts format.",
+                "note": "This is data collection and feature extraction, not a trained predictive model. Public YouTube API snapshots expose views/likes/comments but not arbitrary-video retention or live concurrent viewers. Search duration does not prove vertical Shorts format. Local outputs are analyzed with FFmpeg heuristics only.",
             }
             atomic_json(PROFILE, profile)
             log(f"Checkpoint saved: round {rounds}, {new_count} metric snapshots, {len(latest)} unique video/topic pairs, {remaining//3600}h {(remaining%3600)//60}m remaining.")
