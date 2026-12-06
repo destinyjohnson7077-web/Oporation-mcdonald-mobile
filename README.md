@@ -100,7 +100,10 @@ Outputs stay local and are ignored by Git:
 - `data/scout_training_data.jsonl` — hourly public-metric snapshots and changes.
 - `data/clip_feature_training.jsonl` — FFmpeg features from local rendered clips.
 - `data/scout_topic_profile.json` — checkpoint and run status.
+- `data/scout_intelligence.json` — explainable candidate rankings and provisional topic summaries.
 - `data/scout_training.log` and `data/scout_console.log` — run logs.
+
+After each completed collection round, Scout Brain refreshes an explainable metadata ranking report at `data/scout_intelligence.json`. Open `/scout-intelligence` in the mobile dashboard to compare provisional topic summaries and inspect top-ranked public-metadata candidates. The ranking combines view velocity (35%), engagement rate (25%), observed snapshot momentum (25%), and snapshot confidence/freshness (15%). A single snapshot cannot establish momentum and receives a neutral momentum component. These are heuristic discovery rankings, not trained predictions or rights checks.
 
 The collector caps itself at 60 YouTube search requests (four per hourly round, up to 15 rounds) to preserve API quota. It may stop early if quota, connectivity, or Android process limits intervene. If interrupted, run the same command again; it resumes from the saved metric history and avoids duplicate snapshots within a round. To stop it, use `pkill -f train_scout.py`, then release the wake lock with `termux-wake-unlock`.
 
