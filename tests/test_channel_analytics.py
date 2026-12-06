@@ -29,6 +29,36 @@ class ChannelAnalyticsTests(unittest.TestCase):
         self.assertNotIn("views", result[0])
         self.assertEqual(result[0]["likes"], 4)
 
+
+    def test_exact_video_id_join_uses_only_first_party_records(self):
+        from intelligence.channel_analytics import join_first_party_outcomes
+        candidates = [
+            {"video_id": "mine01", "title": "My upload", "scout_brain_score": 71.5},
+            {"video_id": "other01", "title": "Competitor", "scout_brain_score": 90},
+        ]
+        analytics = [
+            {"source": "youtube_analytics_own_channel", "video_id": "mine01",
+             "views": 500, "synced_at": "2026-12-01T00:00:00+00:00"},
+            {"source": "public_metadata", "video_id": "other01",
+             "views": 900000, "synced_at": "2026-12-01T00:00:00+00:00"},
+        ]
+        joined = join_first_party_outcomes(candidates, analytics)
+        self.assertEqual(len(joined), 1)
+        self.assertEqual(joined[0]["video_id"], "mine01")
+        self.assertEqual(joined[0]["views"], 500)
+        self.assertEqual(joined[0]["source"], "first_party_channel_analytics_exact_video_id")
+
+    def test_latest_reporting_record_wins_for_same_video(self):
+        from intelligence.channel_analytics import join_first_party_outcomes
+        candidates = [{"video_id": "mine02", "title": "My second upload"}]
+        analytics = [
+            {"source": "youtube_analytics_own_channel", "video_id": "mine02",
+             "views": 100, "synced_at": "2026-11-01T00:00:00+00:00"},
+            {"source": "youtube_analytics_own_channel", "video_id": "mine02",
+             "views": 200, "synced_at": "2026-12-01T00:00:00+00:00"},
+        ]
+        self.assertEqual(join_first_party_outcomes(candidates, analytics)[0]["views"], 200)
+
     def test_upsert_replaces_same_video_reporting_window_atomically(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "analytics.jsonl"
