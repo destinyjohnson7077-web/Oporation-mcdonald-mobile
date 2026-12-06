@@ -37,7 +37,7 @@ SOURCES = {
     },
     "ckan_datagov": {
         "kind": "open_data_catalog",
-        "base": "https://catalog.data.gov/api/3/action/package_search",
+        "base": "https://api.gsa.gov/technology/datagov/v4/search",
         "terms": "https://www.data.gov/privacy-policy/",
         "note": "Data.gov CKAN catalog metadata; individual dataset terms still apply.",
     },
@@ -63,12 +63,15 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def http_json(url: str) -> dict | list:
+def http_json(url: str, timeout: int = TIMEOUT, headers: dict | None = None) -> dict | list:
     last_error = None
     for attempt in range(MAX_RETRIES):
         try:
-            request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-            with urlopen(request, timeout=TIMEOUT) as response:
+            request_headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+            if headers:
+                request_headers.update(headers)
+            request = Request(url, headers=request_headers)
+            with urlopen(request, timeout=timeout) as response:
                 return json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
             last_error = f"HTTP {exc.code}"
@@ -175,7 +178,7 @@ def search_huggingface(query: str, limit: int) -> list[dict]:
 
 def search_zenodo(query: str, limit: int) -> list[dict]:
     url = SOURCES["zenodo"]["base"] + "?" + urlencode({"q": query, "size": min(limit, 100), "sort": "bestmatch"})
-    payload = http_json(url)
+    payload = http_json(url, timeout=45)
     hits = (payload.get("hits") or {}).get("hits") or []
     rows = []
     for item in hits:
@@ -192,18 +195,25 @@ def search_zenodo(query: str, limit: int) -> list[dict]:
 
 
 def search_ckan(query: str, limit: int) -> list[dict]:
+    """Search the current Data.gov Catalog API v4 (the former CKAN API was retired)."""
     base = SOURCES["ckan_datagov"]["base"]
-    url = base + "?" + urlencode({"q": query, "rows": min(limit, 100), "start": 0})
-    payload = http_json(url)
-    result = payload.get("result") or {}
+    url = base + "?" + urlencode({"q": query, "per_page": min(limit, 100), "sort": "relevance"})
+    payload = http_json(url, headers={"X-Api-Key": "DEMO_KEY"})
     rows = []
-    for item in result.get("results") or []:
-        identifier = item.get("id") or item.get("name") or ""
-        dataset_url = item.get("url") or ("https://catalog.data.gov/dataset/" + clean_text(item.get("name")))
-        tags = [tag.get("name", "") for tag in item.get("tags", [])]
+    for item in payload.get("results") or []:
+        dcat = item.get("dcat") or {}
+        identifier = item.get("identifier") or item.get("slug") or ""
+        dataset_url = item.get("landingPage") or (
+            "https://catalog.data.gov/dataset/" + clean_text(item.get("slug"))
+        )
+        tags = item.get("keyword") or []
+        publisher = item.get("publisher") or ""
+        description = item.get("description") or ""
+        if publisher:
+            description = f"{description} Publisher: {publisher}".strip()
         rows.append(normalize(
-            "ckan_datagov", identifier, item.get("title", ""), item.get("notes", ""),
-            dataset_url, item.get("license_id") or item.get("license_title") or "",
+            "ckan_datagov", identifier, item.get("title", ""), description,
+            dataset_url, dcat.get("license") or dcat.get("rights") or "",
             tags, query, item
         ))
     return rows
