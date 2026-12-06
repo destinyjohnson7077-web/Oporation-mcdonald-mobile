@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "policy": "Metadata discovery only. No dataset file downloads. Verify each dataset's license, terms, provenance, and intended-use restrictions before any ingestion or training.",
+  "sources": [
+    {
+      "id": "huggingface",
+      "name": "Hugging Face Datasets",
+      "kind": "dataset_hub",
+      "enabled": true,
+      "endpoint": "https://huggingface.co/api/datasets",
+      "terms_url": "https://huggingface.co/terms",
+      "adapter": "huggingface",
+      "notes": "Public metadata only; gated/private records may require authorization."
+    },
+    {
+      "id": "zenodo",
+      "name": "Zenodo",
+      "kind": "research_repository",
+      "enabled": true,
+      "endpoint": "https://zenodo.org/api/records/",
+      "terms_url": "https://zenodo.org/terms",
+      "adapter": "zenodo",
+      "notes": "Published record metadata only; no files downloaded."
+    },
+    {
+      "id": "ckan_datagov",
+      "name": "Data.gov CKAN",
+      "kind": "open_data_catalog",
+      "enabled": true,
+      "endpoint": "https://catalog.data.gov/api/3/action/package_search",
+      "terms_url": "https://www.data.gov/privacy-policy/",
+      "adapter": "ckan_datagov",
+      "notes": "CKAN catalog metadata only; each dataset license still needs review."
+    },
+    {
+      "id": "openml",
+      "name": "OpenML",
+      "kind": "machine_learning_repository",
+      "enabled": false,
+      "endpoint": "https://www.openml.org/api/v1",
+      "terms_url": "https://www.openml.org/terms",
+      "adapter": null,
+      "notes": "Planned adapter; not yet implemented."
+    },
+    {
+      "id": "kaggle",
+      "name": "Kaggle Datasets",
+      "kind": "dataset_hub",
+      "enabled": false,
+      "endpoint": "https://www.kaggle.com/api/v1",
+      "terms_url": "https://www.kaggle.com/terms",
+      "adapter": null,
+      "notes": "Planned adapter; API authentication and dataset-specific terms required."
+    },
+    {
+      "id": "aws_open_data",
+      "name": "AWS Registry of Open Data",
+      "kind": "open_data_catalog",
+      "enabled": false,
+      "endpoint": "https://registry.opendata.aws/",
+      "terms_url": "https://aws.amazon.com/terms/",
+      "adapter": null,
+      "notes": "Discovery index only; source-specific terms apply."
+    }
+  ]
+}
