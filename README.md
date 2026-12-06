@@ -14,7 +14,7 @@ A Flask-based Android/Termux dashboard for managing authorized YouTube research 
 ## Important boundaries
 - YouTube Data API does not provide a video-download endpoint. Search results are metadata, not downloadable media.
 - Only upload or process video files you own or have permission to edit. Do not use this app to bypass platform restrictions or download videos without authorization.
-- OAuth credentials, API keys, tokens, uploaded videos, and generated clips must remain local and must not be committed to GitHub.
+- OAuth credentials, API keys, tokens, uploaded videos, and generated clips must remain local and must not be committed to GitHub. The Flask session-signing key is generated randomly on first launch and persisted in the ignored `config/flask_secret_key` file; set `FLASK_SECRET_KEY` to override it in a managed deployment. Do not expose the local development server to the public internet.
 
 ## Install in Termux
 ```bash
@@ -63,7 +63,19 @@ After updating the app, reconnect YouTube from the dashboard and approve the add
 
 Analytics are for the user's own authorized channel, not competitor channels. Recent reporting dates may be delayed. Estimated revenue is not a guaranteed payout. The app does not upload, edit, or delete YouTube content.
 
-This is the first outcome-feedback foundation for Scout. It does not yet automatically join analytics rows to Scout candidate records, train a predictive model, or infer monetization eligibility.
+The Channel Intelligence page includes an explicit **Sync my channel analytics locally** action. It paginates through video-level rows (200 per API page) for the authenticated channel over the latest 28 available reporting days (ending two days before the current date), then upserts normalized records by video ID and reporting window into `data/channel_video_analytics.jsonl`. This file is ignored by Git and remains on the device. Sync is user-triggered; Scout does not silently collect account analytics. These first-party records are kept separate from public competitor snapshots. Scout Intelligence now displays an outcome row only when a public Scout candidate's exact video ID matches a saved first-party analytics record; it uses the newest synced record for that video. No fuzzy matching, competitor outcome inference, predictive model training, or monetization-eligibility inference is performed. The dashboard also groups matched first-party outcomes into fixed Scout score bands and reports median views, engaged views, and average viewed percentage. Bands with fewer than five matched videos are explicitly labeled small samples; this is descriptive calibration only, not model training.
+
+## Run the test suite
+
+From the repository root, install the project requirements and run:
+
+```bash
+python -m pip install -r requirements.txt
+python -m compileall -q app.py train_scout.py intelligence tests
+python -m unittest discover -s tests -v
+```
+
+The Scout Brain tests use temporary sample snapshots; they do not call YouTube, need an API key, or alter your saved Scout dataset. Dashboard smoke tests render the local Flask pages without connecting to Google.
 
 ## Notes
 This is the initial repository foundation. The clipper creates short vertical excerpts from locally uploaded, authorized source files. Advanced speech-based highlight ranking and caption transcription are follow-on features, not yet implemented.
@@ -100,7 +112,10 @@ Outputs stay local and are ignored by Git:
 - `data/scout_training_data.jsonl` — hourly public-metric snapshots and changes.
 - `data/clip_feature_training.jsonl` — FFmpeg features from local rendered clips.
 - `data/scout_topic_profile.json` — checkpoint and run status.
+- `data/scout_intelligence.json` — explainable candidate rankings and provisional topic summaries.
 - `data/scout_training.log` and `data/scout_console.log` — run logs.
+
+After each completed collection round, Scout Brain refreshes an explainable metadata ranking report at `data/scout_intelligence.json`. Open `/scout-intelligence` in the mobile dashboard to compare provisional topic summaries and inspect top-ranked public-metadata candidates. The ranking combines view velocity (35%), engagement rate (25%), observed snapshot momentum (25%), and snapshot confidence/freshness (15%). A single snapshot cannot establish momentum and receives a neutral momentum component. These are heuristic discovery rankings, not trained predictions or rights checks.
 
 The collector caps itself at 60 YouTube search requests (four per hourly round, up to 15 rounds) to preserve API quota. It may stop early if quota, connectivity, or Android process limits intervene. If interrupted, run the same command again; it resumes from the saved metric history and avoids duplicate snapshots within a round. To stop it, use `pkill -f train_scout.py`, then release the wake lock with `termux-wake-unlock`.
 

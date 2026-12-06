@@ -41,7 +41,10 @@ SCOPES = [
 ]
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "change-this-local-development-secret")
+from security.local_secrets import load_or_create_secret_key
+app.secret_key = load_or_create_secret_key(
+    BASE_DIR / "config" / "flask_secret_key", os.environ.get("FLASK_SECRET_KEY")
+)
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024 * 1024
 
 jobs = {}
@@ -91,6 +94,18 @@ def get_youtube_client():
         return None
 
 
+def parse_youtube_duration(duration_text):
+    """Convert a YouTube ISO-8601 duration (for example PT1H2M3S) to seconds."""
+    match = re.fullmatch(
+        r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?",
+        str(duration_text or ""),
+    )
+    if not match:
+        return 0
+    hours, minutes, seconds = (int(value or 0) for value in match.groups())
+    return hours * 3600 + minutes * 60 + seconds
+
+
 def search_youtube(query, max_results=10):
     if not YOUTUBE_API_KEY:
         return [], "Add your YouTube Data API v3 key in the dashboard to enable public search."
@@ -118,12 +133,7 @@ def search_youtube(query, max_results=10):
             stats = detail.get("statistics", {})
             content = detail.get("contentDetails", {})
             duration_text = content.get("duration", "PT0S")
-            duration_match = re.fullmatch(
-                r"PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?", duration_text
-            )
-            duration = (int(duration_match.group(1) or 0) * 3600
-                        + int(duration_match.group(2) or 0) * 60
-                        + int(duration_match.group(3) or 0)) if duration_match else 0
+            duration = parse_youtube_duration(duration_text)
             views = int(stats.get("viewCount", 0) or 0)
             likes = int(stats.get("likeCount", 0) or 0)
             comments = int(stats.get("commentCount", 0) or 0)
@@ -226,7 +236,7 @@ input{background:#100e16;color:white;width:100%;margin:5px 0 10px}button,.button
 small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overflow:hidden;margin-top:8px}.bar span{display:block;height:100%;background:#b78ad8}
 </style></head><body>
 <header><h1>Operation McDonald</h1><p>Mobile creator research & authorized clip production</p></header>
-<main><p style="margin:0 0 12px"><a class="button secondary" href="/scout-status">Open Scout Video Status</a></p>
+<main><p style="margin:0 0 12px"><a class="button secondary" href="/scout-status">Open Scout Video Status</a> <a class="button secondary" href="/scout-intelligence">Open Scout Intelligence</a></p>
 {% with messages = get_flashed_messages() %}{% for message in messages %}<div class="card">{{message}}</div>{% endfor %}{% endwith %}
 <section class="card"><h2>YouTube API key</h2>
 <p class="muted">{% if api_key_configured %}A key is saved locally on this device. The key itself is never displayed.{% else %}No API key is configured on this device yet. Add the existing key from Google Cloud here.{% endif %}</p>
@@ -547,10 +557,54 @@ def analytics_dashboard():
     {% for row in report %}<tr>{% for value in row %}<td>{{"%.2f"|format(value) if value is number else value}}</td>{% endfor %}</tr>{% endfor %}
     </tbody></table></div><p>Revenue is estimated reporting data, not a guaranteed payout.</p>
     {% else %}<p>No video-level analytics rows were returned for this period yet.</p>{% endif %}{% endif %}</section>
-    <section class="card"><b>How Scout will use this</b><p>These results are the first feedback source for comparing published-video outcomes with Scout's predictions. They are channel analytics, not public competitor data or a trained AI model.</p></section>
+    <section class="card"><b>Save first-party outcomes for Scout</b><p>Use this button to explicitly save the latest 28-day, read-only analytics for your own channel. Data is stored only on this device in an ignored local file, separate from public competitor snapshots.</p><form method="post" action="/analytics/sync"><button type="submit">Sync my channel analytics locally</button></form></section><section class="card"><b>How Scout will use this</b><p>These results are the first feedback source for comparing published-video outcomes with Scout's predictions. They are channel analytics, not public competitor data or a trained AI model.</p></section>
     </main></body></html>
     """
     return render_template_string(page, headers=headers, report=report, error=error, warning=warning)
+
+
+@app.route("/analytics/sync", methods=["POST"])
+def sync_channel_analytics():
+    """Explicitly sync read-only analytics for the authenticated user's channel."""
+    if get_youtube_client() is None:
+        flash("Connect your YouTube account first.")
+        return redirect(url_for("index"))
+    from datetime import date, timedelta
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+    from intelligence.channel_analytics import (
+        normalize_analytics_rows, upsert_analytics_records, fetch_all_analytics_pages,
+    )
+
+    end_date = date.today() - timedelta(days=2)
+    start_date = end_date - timedelta(days=27)
+    try:
+        creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES)
+        analytics = build("youtubeAnalytics", "v2", credentials=creds, cache_discovery=False)
+        metrics = "views,engagedViews,averageViewDuration,averageViewPercentage,estimatedMinutesWatched,likes,comments,shares,subscribersGained,estimatedRevenue"
+        base_args = {"ids": "channel==MINE", "startDate": start_date.isoformat(),
+                     "endDate": end_date.isoformat(), "dimensions": "video",
+                     "metrics": metrics, "sort": "-views"}
+
+        def query_page(start_index, page_size):
+            args = dict(base_args, startIndex=start_index, maxResults=page_size)
+            return analytics.reports().query(**args).execute()
+
+        try:
+            response = fetch_all_analytics_pages(query_page, page_size=200)
+        except Exception:
+            # If revenue access is unavailable, retry all pages with audience metrics.
+            base_args["metrics"] = metrics.replace(",estimatedRevenue", "")
+            response = fetch_all_analytics_pages(query_page, page_size=200)
+        headers = [column.get("name", "") for column in response.get("columnHeaders", [])]
+        records = normalize_analytics_rows(headers, response.get("rows", []),
+            start_date=start_date.isoformat(), end_date=end_date.isoformat())
+        path = BASE_DIR / "data" / "channel_video_analytics.jsonl"
+        total = upsert_analytics_records(path, records)
+        flash(f"Synced {len(records)} of your channel analytics rows. {total} unique video/reporting-window records are saved locally.")
+    except Exception as exc:
+        flash("Analytics sync failed: " + str(exc))
+    return redirect(url_for("analytics_dashboard"))
 
 
 @app.route("/disconnect")
@@ -593,6 +647,111 @@ def download_clip(filename):
     return send_from_directory(OUTPUT_DIR, filename, as_attachment=True)
 
 
+@app.route("/scout-intelligence")
+def scout_intelligence():
+    """Display Scout Brain's explainable public-metadata ranking report."""
+    report_file = BASE_DIR / "data" / "scout_intelligence.json"
+    report = {}
+    try:
+        report = json.loads(report_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        pass
+    topics = report.get("topic_summaries", [])
+    candidates = report.get("top_candidates", [])
+    from intelligence.channel_analytics import read_analytics_records, join_first_party_outcomes, summarize_score_outcomes
+    analytics_path = BASE_DIR / "data" / "channel_video_analytics.jsonl"
+    own_outcomes = join_first_party_outcomes(candidates, read_analytics_records(analytics_path))
+    score_calibration = summarize_score_outcomes(own_outcomes)
+    page = """
+    <!doctype html><html lang="en"><head>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="refresh" content="60">
+    <meta name="theme-color" content="#111018"><title>Scout Intelligence</title>
+    <style>
+    :root{color-scheme:dark}body{margin:0;background:#111018;color:#f4f0f8;font:14px system-ui}
+    main{max-width:1100px;margin:auto;padding:18px}.card{background:#1c1924;border:1px solid #393044;border-radius:14px;padding:16px;margin:12px 0}
+    h1{font-size:22px}p,small,.muted{color:#b9afc5}a{color:#e0c5f6}
+    .tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:650px}
+    th,td{text-align:right;padding:9px;border-bottom:1px solid #393044}th:first-child,td:first-child{text-align:left}
+    .pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#342b40}
+    </style></head><body><main>
+    <p><a href="/">← Dashboard</a> · <a href="/scout-status">Video status</a></p>
+    <h1>Scout Brain · Intelligence report</h1>
+    <section class="card">
+      {% if report %}
+      <b>Report updated:</b> {{report.get('generated_at','Unknown')}}<br>
+      <b>Valid snapshots:</b> {{report.get('valid_snapshot_records',0)}} ·
+      <b>Tracked pairs:</b> {{report.get('unique_video_topic_pairs',0)}} ·
+      <b>Malformed skipped:</b> {{report.get('malformed_records_skipped',0)}}
+      <p>This is an explainable metadata heuristic, not a trained model or a prediction of virality. It ranks public discovery metrics only.</p>
+      {% else %}
+      <b>No Scout Brain report yet.</b>
+      <p class="muted">Start or resume train_scout.py. A report is generated after each completed collection round.</p>
+      {% endif %}
+    </section>
+    <section class="card"><h2>Topic comparison</h2>
+      {% if topics %}<div class="tablewrap"><table><thead><tr>
+      <th>Topic</th><th>Tracked videos</th><th>Snapshots</th><th>Median views/hour</th><th>Median engagement</th><th>Median score</th><th>Sample</th>
+      </tr></thead><tbody>
+      {% for topic in topics %}<tr>
+      <td>{{topic.get('category','')}}</td><td>{{topic.get('tracked_video_count',0)}}</td>
+      <td>{{topic.get('snapshot_count',0)}}</td><td>{{topic.get('median_views_per_hour',0)}}</td>
+      <td>{{"%.2f"|format(topic.get('median_engagement_rate',0)*100)}}%</td>
+      <td>{{topic.get('median_brain_score',0)}} / 100</td><td>{{topic.get('sample_status','')}}</td>
+      </tr>{% endfor %}</tbody></table></div>
+      {% else %}<p class="muted">Topic summaries will appear after Scout collects data.</p>{% endif %}
+    </section>
+    <section class="card"><h2>Highest-ranked public-metadata candidates</h2>
+      {% if candidates %}<div class="tablewrap"><table><thead><tr>
+      <th>Video</th><th>Topic</th><th>Brain score</th><th>Views/hour</th><th>Engagement</th><th>Observed views/hour</th><th>Snapshots</th>
+      </tr></thead><tbody>
+      {% for item in candidates %}<tr>
+      <td><a href="{{item.get('watch_url','#')}}" target="_blank" rel="noopener">{{item.get('title','Untitled')}}</a><br><small>{{item.get('channel_title','')}}</small></td>
+      <td>{{item.get('category','')}}</td><td>{{item.get('scout_brain_score',0)}} / 100</td>
+      <td>{{item.get('views_per_hour',0)}}</td>
+      <td>{{"%.2f"|format(item.get('engagement_rate',0)*100)}}%</td>
+      <td>{{item.get('observed_views_per_hour') if item.get('observed_views_per_hour') is not none else 'Awaiting second snapshot'}}</td>
+      <td>{{item.get('snapshot_count',0)}}</td>
+      </tr>{% endfor %}</tbody></table></div>
+      {% else %}<p class="muted">No candidates have been ranked yet.</p>{% endif %}
+    </section>
+    <section class="card"><h2>Your channel · matched first-party outcomes</h2>
+      <p class="muted">Only exact video-ID matches between Scout candidates and your locally saved YouTube Analytics are shown. These are observed outcomes, not predictions or competitor metrics. Estimated revenue appears only when YouTube reports it and is not a guaranteed payout.</p>
+      {% if own_outcomes %}<div class="tablewrap"><table><thead><tr>
+      <th>Video</th><th>Scout score</th><th>Views</th><th>Engaged views</th><th>Avg. view duration</th><th>Avg. viewed</th><th>Watch minutes</th><th>Likes</th><th>Comments</th><th>Shares</th><th>Subs gained</th><th>Est. revenue</th>
+      </tr></thead><tbody>
+      {% for item in own_outcomes %}<tr>
+      <td>{{item.get('title','Untitled')}}</td><td>{{item.get('scout_brain_score','—')}}</td>
+      <td>{{item.get('views','—')}}</td><td>{{item.get('engagedViews','—')}}</td>
+      <td>{{item.get('averageViewDuration','—')}}</td><td>{{item.get('averageViewPercentage','—')}}%</td>
+      <td>{{item.get('estimatedMinutesWatched','—')}}</td><td>{{item.get('likes','—')}}</td>
+      <td>{{item.get('comments','—')}}</td><td>{{item.get('shares','—')}}</td>
+      <td>{{item.get('subscribersGained','—')}}</td><td>{{item.get('estimatedRevenue','—')}}</td>
+      </tr>{% endfor %}</tbody></table></div>
+      {% else %}<p class="muted">No exact matches yet. Sync your channel analytics from Channel Intelligence after connecting YouTube. Scout will not guess or infer matches.</p>{% endif %}
+    </section>
+    <section class="card"><h2>Observed score calibration</h2>
+      <p class="muted">This compares Scout's existing score bands with actual outcomes from your own matched videos. It is descriptive feedback, not model training or a claim that higher scores cause better results. Bands with fewer than five videos are marked as small samples.</p>
+      <div class="tablewrap"><table><thead><tr>
+      <th>Scout score band</th><th>Matched videos</th><th>Median views</th><th>Median engaged views</th><th>Median average viewed</th><th>Sample quality</th>
+      </tr></thead><tbody>
+      {% for band in score_calibration %}<tr>
+      <td>{{band.get('score_band')}}</td><td>{{band.get('sample_count')}}</td>
+      <td>{{band.get('median_views') if band.get('median_views') is not none else '—'}}</td>
+      <td>{{band.get('median_engaged_views') if band.get('median_engaged_views') is not none else '—'}}</td>
+      <td>{{band.get('median_average_view_percentage') if band.get('median_average_view_percentage') is not none else '—'}}{% if band.get('median_average_view_percentage') is not none %}%{% endif %}</td>
+      <td>{{band.get('sample_warning')}}</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+    <section class="card"><b>Scoring components</b>
+      <p class="muted">35% view velocity · 25% engagement rate · 25% observed momentum · 15% snapshot confidence and freshness.</p>
+      <p class="muted">A high metadata score does not grant permission to use footage. Clip production must use local media the user owns or is authorized to edit, with human review before publishing.</p>
+    </section>
+    </main></body></html>
+    """
+    return render_template_string(page, report=report, topics=topics, candidates=candidates, own_outcomes=own_outcomes, score_calibration=score_calibration)
+
+
 @app.route("/scout-status")
 def scout_status():
     """Show the latest public-metadata snapshot for each video tracked by Scout."""
@@ -605,23 +764,11 @@ def scout_status():
     except (OSError, ValueError, TypeError):
         pass
 
-    latest = {}
-    try:
-        with snapshots_file.open(encoding="utf-8") as handle:
-            for line in handle:
-                try:
-                    item = json.loads(line)
-                    key = (item.get("video_id"), item.get("category"))
-                    if all(key):
-                        latest[key] = item
-                except (ValueError, TypeError):
-                    continue
-    except OSError:
-        pass
+    from intelligence.scout_brain import read_snapshots
 
-    videos = sorted(latest.values(),
-                    key=lambda item: item.get("collected_at", ""),
-                    reverse=True)
+    grouped, _, _ = read_snapshots(snapshots_file)
+    videos = [rows[-1] for rows in grouped.values() if rows]
+    videos.sort(key=lambda item: item.get("collected_at", ""), reverse=True)
     page = """
     <!doctype html><html lang="en"><head>
     <meta name="viewport" content="width=device-width,initial-scale=1">
