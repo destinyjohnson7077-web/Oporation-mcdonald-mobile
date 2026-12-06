@@ -69,7 +69,7 @@ def get_youtube_client():
 
 def search_youtube(query, max_results=10):
     if not YOUTUBE_API_KEY:
-        return [], "Add your YouTube Data API v3 key in app.py to enable public search."
+        return [], "Add your YouTube Data API v3 key in the dashboard to enable public search."
     try:
         from googleapiclient.discovery import build
         yt = build("youtube", "v3", developerKey=YOUTUBE_API_KEY, cache_discovery=False)
