@@ -63,7 +63,7 @@ After updating the app, reconnect YouTube from the dashboard and approve the add
 
 Analytics are for the user's own authorized channel, not competitor channels. Recent reporting dates may be delayed. Estimated revenue is not a guaranteed payout. The app does not upload, edit, or delete YouTube content.
 
-This is the first outcome-feedback foundation for Scout. It does not yet automatically join analytics rows to Scout candidate records, train a predictive model, or infer monetization eligibility.
+The Channel Intelligence page includes an explicit **Sync my channel analytics locally** action. It reads up to 200 video-level rows for the authenticated channel over the latest 28 available reporting days (ending two days before the current date), then upserts normalized records by video ID and reporting window into `data/channel_video_analytics.jsonl`. This file is ignored by Git and remains on the device. Sync is user-triggered; Scout does not silently collect account analytics. These first-party records are kept separate from public competitor snapshots. Automatic candidate/outcome joins, model training, and monetization-eligibility inference are not implemented yet.
 
 ## Run the test suite
 
