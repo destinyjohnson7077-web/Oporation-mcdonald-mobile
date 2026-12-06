@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resumable, crash-tolerant 10-hour AI Scout research collector.
+"""Resumable, crash-tolerant 12-hour AI Scout research collector.
 
 Collects public YouTube metadata only. It does not download media and does not
 use Reddit user-generated content as ML training data.
@@ -24,11 +24,11 @@ OUT = DATA / "scout_training_data.jsonl"
 PROFILE = DATA / "scout_topic_profile.json"
 LOG = DATA / "scout_training.log"
 LOCK = DATA / "scout_training.lock"
-HOURS = 10
+HOURS = 12
 INTERVAL_SECONDS = 60 * 60
 # YouTube search.list has a separate daily request bucket. Leave room for
 # interactive dashboard searches rather than exhausting the full allocation.
-MAX_SEARCH_CALLS_PER_RUN = 80
+MAX_SEARCH_CALLS_PER_RUN = 60
 MAX_RESULTS = 25
 STOP = False
 
@@ -83,16 +83,19 @@ def parse_duration(value):
     return int(match.group(1) or 0) * 3600 + int(match.group(2) or 0) * 60 + int(match.group(3) or 0)
 
 def read_existing():
-    seen = set()
+    """Load the latest metric snapshot for each video/topic pair."""
+    latest = {}
     if OUT.exists():
         with OUT.open(encoding="utf-8") as handle:
             for line in handle:
                 try:
                     row = json.loads(line)
-                    seen.add((row.get("video_id"), row.get("category")))
+                    key = (row.get("video_id"), row.get("category"))
+                    if all(key):
+                        latest[key] = row
                 except (ValueError, TypeError):
                     continue
-    return seen
+    return latest
 
 def retry_execute(request, label):
     for attempt in range(4):
@@ -186,7 +189,7 @@ def main():
     signal.signal(signal.SIGTERM, handle_stop)
     try:
         yt = build("youtube", "v3", developerKey=load_key(), cache_discovery=False)
-        seen = read_existing()
+        latest = read_existing()
         old_profile = {}
         if PROFILE.exists():
             try:
@@ -204,14 +207,14 @@ def main():
         deadline = started + HOURS * 3600
         rounds = int(old_profile.get("rounds_completed", 0))
         totals = {name: 0 for name in TOPICS}
-        for _, category in seen:
+        for _, category in latest:
             if category in totals:
                 totals[category] += 1
         search_calls = int(old_profile.get("search_calls_this_run", 0))
-        log("Starting/resuming Scout research. Existing records are retained; duplicate video/topic pairs are skipped.")
-        log("Research scope: recent YouTube short-duration candidates across Minecraft, Reddit-style storytime, Fortnite and GTA.")
+        log("Starting/resuming 12-hour Scout run. Hourly metric snapshots are appended so view/like/comment changes can be measured.")
+        log("Research scope: recent YouTube short-duration candidates across Minecraft, storytime topic searches, Fortnite and GTA. No Reddit posts/comments are collected.")
         while time.time() < deadline and not STOP:
-            if search_calls + sum(len(v) for v in TOPICS.values()) > MAX_SEARCH_CALLS_PER_RUN:
+            if search_calls + len(TOPICS) > MAX_SEARCH_CALLS_PER_RUN:
                 log("Safety quota cap reached (80 search requests). Stopping to preserve API quota.")
                 break
             rounds += 1
@@ -243,14 +246,15 @@ def main():
                 "run_started_at": datetime.fromtimestamp(started, timezone.utc).isoformat(),
                 "last_updated_at": datetime.now(timezone.utc).isoformat(),
                 "target_hours": HOURS, "rounds_completed": rounds,
-                "unique_records": len(seen), "records_by_topic": totals,
+                "unique_records": len(latest),
+                "metric_snapshots_this_round": new_count, "records_by_topic": totals,
                 "search_calls_this_run": search_calls,
                 "data_file": OUT.name, "log_file": LOG.name,
                 "status": "stopped" if STOP else ("complete" if remaining == 0 else "running"),
-                "note": "Research data collection only, not a trained predictive model. API short-duration filter does not prove vertical Shorts format. Public API metrics are proxies, not live concurrent player counts.",
+                "note": "12-hour public metadata and metric-snapshot collection, not a trained predictive model. Views/likes/comments are periodically sampled; public API does not expose retention or live concurrent viewers for arbitrary videos. Short-duration filter does not prove vertical Shorts format.",
             }
             atomic_json(PROFILE, profile)
-            log(f"Checkpoint saved: round {rounds}, {new_count} new rows, {len(seen)} total, {remaining//3600}h {(remaining%3600)//60}m remaining.")
+            log(f"Checkpoint saved: round {rounds}, {new_count} metric snapshots, {len(latest)} unique video/topic pairs, {remaining//3600}h {(remaining%3600)//60}m remaining.")
             if STOP or remaining <= 0:
                 break
             sleep_for = min(INTERVAL_SECONDS, remaining)
@@ -258,7 +262,7 @@ def main():
                 if STOP:
                     break
                 time.sleep(1)
-        log("Collector exited safely. Existing JSONL data is preserved; run the same command to resume.")
+        log("12-hour collector exited safely. Existing JSONL data is preserved; run the same command to resume.")
     finally:
         LOCK.unlink(missing_ok=True)
 
