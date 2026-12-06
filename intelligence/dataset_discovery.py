@@ -54,7 +54,8 @@ PERMISSIVE_LICENSES = {
     "cc0-1.0", "cc-by-4.0", "cc-by-3.0", "mit", "apache-2.0", "bsd-3-clause",
     "bsd-2-clause", "isc", "unlicense", "odc-by", "odbl-1.0",
 }
-RESTRICTIVE_HINTS = ("non-commercial", "noncommercial", "no-derivatives", "nd", "share-alike", "sa",
+RESTRICTIVE_HINTS = ("non-commercial", "noncommercial", "no-derivatives",
+                     "cc-by-nc", "cc-by-nd", "cc-by-sa", "-nc-", "-nd-", "-sa-",
                      "research only", "personal use", "all rights reserved")
 
 
