@@ -1,0 +1,11 @@
+client_secret.json
+token.json
+config.py
+.env
+.venv/
+__pycache__/
+*.py[cod]
+uploads/
+outputs/
+jobs/
+*.log
