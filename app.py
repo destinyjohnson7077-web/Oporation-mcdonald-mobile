@@ -1,0 +1,277 @@
+import json
+import os
+import re
+import shutil
+import subprocess
+import threading
+import time
+import uuid
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import urlencode
+
+from flask import Flask, flash, redirect, render_template_string, request, send_from_directory, url_for
+
+BASE_DIR = Path(__file__).resolve().parent
+UPLOAD_DIR = BASE_DIR / "uploads"
+OUTPUT_DIR = BASE_DIR / "outputs"
+JOBS_DIR = BASE_DIR / "jobs"
+for folder in (UPLOAD_DIR, OUTPUT_DIR, JOBS_DIR):
+    folder.mkdir(exist_ok=True)
+
+# Paste your YouTube Data API v3 key here if you want public search.
+# Never commit a real key to GitHub. Rotate any key that was previously exposed.
+YOUTUBE_API_KEY = ""
+
+CLIENT_SECRET_FILE = BASE_DIR / "client_secret.json"
+TOKEN_FILE = BASE_DIR / "token.json"
+REDIRECT_URI = "http://localhost:5000/oauth2callback"
+SCOPES = ["https://www.googleapis.com/auth/youtube.readonly"]
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "change-this-local-development-secret")
+app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024 * 1024
+
+jobs = {}
+jobs_lock = threading.Lock()
+ALLOWED_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
+
+
+def safe_name(value):
+    value = re.sub(r"[^A-Za-z0-9._-]+", "_", value)
+    return value[:100] or "video"
+
+
+def get_youtube_client():
+    if not TOKEN_FILE.exists():
+        return None
+    try:
+        from google.oauth2.credentials import Credentials
+        from googleapiclient.discovery import build
+        creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES)
+        if creds and creds.expired and creds.refresh_token:
+            from google.auth.transport.requests import Request
+            creds.refresh(Request())
+            TOKEN_FILE.write_text(creds.to_json(), encoding="utf-8")
+        if not creds or not creds.valid:
+            return None
+        return build("youtube", "v3", credentials=creds, cache_discovery=False)
+    except Exception:
+        return None
+
+
+def search_youtube(query, max_results=10):
+    if not YOUTUBE_API_KEY:
+        return [], "Add your YouTube Data API v3 key in app.py to enable public search."
+    try:
+        from googleapiclient.discovery import build
+        yt = build("youtube", "v3", developerKey=YOUTUBE_API_KEY, cache_discovery=False)
+        response = yt.search().list(
+            part="snippet", q=query, type="video", maxResults=max(1, min(int(max_results), 25)),
+            order="viewCount"
+        ).execute()
+        videos = []
+        for item in response.get("items", []):
+            snippet = item.get("snippet", {})
+            video_id = item.get("id", {}).get("videoId")
+            if video_id:
+                videos.append({
+                    "id": video_id,
+                    "title": snippet.get("title", "Untitled"),
+                    "channel": snippet.get("channelTitle", ""),
+                    "thumbnail": snippet.get("thumbnails", {}).get("medium", {}).get("url", ""),
+                    "url": "https://www.youtube.com/watch?v=" + video_id,
+                })
+        return videos, None
+    except Exception as exc:
+        return [], "YouTube API error: " + str(exc)
+
+
+def video_duration_seconds(path):
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+        capture_output=True, text=True, check=True
+    )
+    return float(result.stdout.strip())
+
+
+def run_clip_job(job_id, source_path, clip_seconds, clip_count):
+    def update(**values):
+        with jobs_lock:
+            jobs[job_id].update(values)
+
+    try:
+        if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+            raise RuntimeError("FFmpeg and ffprobe must be installed in Termux (pkg install ffmpeg).")
+        duration = video_duration_seconds(source_path)
+        if duration <= 0:
+            raise RuntimeError("Could not read the source video's duration.")
+        clip_seconds = max(10, min(int(clip_seconds), 180))
+        clip_count = max(1, min(int(clip_count), 10))
+        possible = max(1, int(duration // clip_seconds))
+        clip_count = min(clip_count, possible)
+        made = []
+        for index in range(clip_count):
+            start = max(0, (duration - clip_seconds) * index / max(1, clip_count - 1))
+            output = OUTPUT_DIR / f"{job_id}_clip_{index + 1:02d}.mp4"
+            command = [
+                "ffmpeg", "-y", "-ss", str(start), "-i", str(source_path),
+                "-t", str(min(clip_seconds, duration - start)),
+                "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+                "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(output)
+            ]
+            subprocess.run(command, capture_output=True, text=True, check=True)
+            made.append(output.name)
+            update(progress=int((index + 1) / clip_count * 100), clips=made[:])
+        update(status="complete", progress=100, finished_at=datetime.now().isoformat())
+    except Exception as exc:
+        update(status="error", error=str(exc), finished_at=datetime.now().isoformat())
+
+
+PAGE = """
+<!doctype html>
+<html lang="en"><head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111018">
+<title>Operation McDonald Mobile</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#111018;color:#f4f0f8;font:15px system-ui}
+header{padding:24px 18px;background:linear-gradient(135deg,#211b2b,#121019);border-bottom:1px solid #393044}
+h1{font-size:23px;margin:0 0 5px}header p,.muted{color:#b9afc5;margin:0}
+main{max-width:760px;margin:auto;padding:16px}.card{background:#1c1924;border:1px solid #393044;border-radius:16px;padding:16px;margin:0 0 14px}
+h2{font-size:17px;margin:0 0 12px}.row{display:flex;gap:9px;flex-wrap:wrap}input,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #51465e}
+input{background:#100e16;color:white;width:100%;margin:5px 0 10px}button,.button{background:#b78ad8;color:#170f20;border:0;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;padding:11px 14px;border-radius:10px}
+.secondary{background:#393044;color:#fff}.video{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #393044}.video img{width:112px;object-fit:cover;border-radius:8px}.video a{color:#e0c5f6}
+small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overflow:hidden;margin-top:8px}.bar span{display:block;height:100%;background:#b78ad8}
+</style></head><body>
+<header><h1>Operation McDonald</h1><p>Mobile creator research & authorized clip production</p></header>
+<main>
+{% with messages = get_flashed_messages() %}{% for message in messages %}<div class="card">{{message}}</div>{% endfor %}{% endwith %}
+<section class="card"><h2>YouTube account</h2>
+<p class="muted">{% if connected %}Your Google YouTube account is connected (read-only access).{% else %}Connect your YouTube account to read channel information.{% endif %}</p>
+<div style="margin-top:12px"><a class="button" href="{{url_for('connect_youtube')}}"> {{'Reconnect account' if connected else 'Connect YouTube'}} </a>
+{% if connected %} <a class="button secondary" href="{{url_for('disconnect_youtube')}}">Disconnect</a>{% endif %}</div>
+</section>
+<section class="card"><h2>Find videos</h2><form method="post" action="{{url_for('search')}}">
+<input name="query" placeholder="Search YouTube topics or creators" required value="{{query}}">
+<button>Search YouTube</button></form>
+{% if search_error %}<p class="muted">{{search_error}}</p>{% endif %}
+{% for video in videos %}<div class="video">{% if video.thumbnail %}<img src="{{video.thumbnail}}" alt="">{% endif %}<div><a href="{{video.url}}" target="_blank" rel="noopener">{{video.title}}</a><br><small>{{video.channel}}</small></div></div>{% endfor %}
+</section>
+<section class="card"><h2>Create vertical clips</h2>
+<p class="muted">Upload a video you own or are authorized to edit. Search results are not downloadable media.</p>
+<form method="post" action="{{url_for('upload')}}" enctype="multipart/form-data">
+<input type="file" name="video" accept="video/*" required>
+<label>Clip length (seconds)</label><input type="number" name="clip_seconds" value="30" min="10" max="180">
+<label>Number of clips (maximum 10)</label><input type="number" name="clip_count" value="5" min="1" max="10">
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="authorized" value="yes" required style="width:auto;margin:8px 0"> I own this video or have permission to edit it.</label>
+<button>Upload and create clips</button></form>
+</section>
+<section class="card"><h2>Processing jobs</h2>
+{% if jobs %}{% for job in jobs %}<div style="padding:10px 0;border-bottom:1px solid #393044"><b>{{job.filename}}</b><p class="muted">{{job.status}}{% if job.error %} — {{job.error}}{% endif %}</p><div class="bar"><span style="width:{{job.progress}}%"></span></div>
+{% for clip in job.clips %}<p><a href="{{url_for('download_clip',filename=clip)}}">Download {{clip}}</a></p>{% endfor %}</div>{% endfor %}{% else %}<p class="muted">No processing jobs yet.</p>{% endif %}
+</section>
+<p class="muted" style="text-align:center;padding:8px">Mobile Edition · Local processing on your device</p>
+</main></body></html>
+"""
+
+
+@app.route("/")
+def index():
+    connected = get_youtube_client() is not None
+    with jobs_lock:
+        job_list = [dict(v) for v in jobs.values()]
+    job_list.reverse()
+    return render_template_string(PAGE, connected=connected, jobs=job_list,
+                                  videos=[], query="", search_error=None)
+
+
+@app.route("/search", methods=["POST"])
+def search():
+    query = request.form.get("query", "").strip()
+    videos, error = search_youtube(query) if query else ([], "Enter a search term.")
+    connected = get_youtube_client() is not None
+    with jobs_lock:
+        job_list = list(jobs.values())
+    return render_template_string(PAGE, connected=connected, jobs=job_list,
+                                  videos=videos, query=query, search_error=error)
+
+
+@app.route("/connect")
+def connect_youtube():
+    if not CLIENT_SECRET_FILE.exists():
+        flash("Add your Google OAuth client_secret.json file to the project folder first.")
+        return redirect(url_for("index"))
+    try:
+        from google_auth_oauthlib.flow import Flow
+        flow = Flow.from_client_secrets_file(str(CLIENT_SECRET_FILE), scopes=SCOPES,
+                                             redirect_uri=REDIRECT_URI)
+        authorization_url, state = flow.authorization_url(
+            access_type="offline", include_granted_scopes="true", prompt="consent")
+        (BASE_DIR / "oauth_state.txt").write_text(state, encoding="utf-8")
+        return redirect(authorization_url)
+    except Exception as exc:
+        flash("Could not start Google sign-in: " + str(exc))
+        return redirect(url_for("index"))
+
+
+@app.route("/oauth2callback")
+def oauth_callback():
+    try:
+        from google_auth_oauthlib.flow import Flow
+        saved_state = (BASE_DIR / "oauth_state.txt").read_text(encoding="utf-8")
+        flow = Flow.from_client_secrets_file(str(CLIENT_SECRET_FILE), scopes=SCOPES,
+                                             state=saved_state, redirect_uri=REDIRECT_URI)
+        flow.fetch_token(authorization_response=request.url)
+        TOKEN_FILE.write_text(flow.credentials.to_json(), encoding="utf-8")
+        (BASE_DIR / "oauth_state.txt").unlink(missing_ok=True)
+        flash("YouTube account connected.")
+    except Exception as exc:
+        flash("Google sign-in failed: " + str(exc))
+    return redirect(url_for("index"))
+
+
+@app.route("/disconnect")
+def disconnect_youtube():
+    TOKEN_FILE.unlink(missing_ok=True)
+    flash("Local YouTube token removed.")
+    return redirect(url_for("index"))
+
+
+@app.route("/upload", methods=["POST"])
+def upload():
+    if request.form.get("authorized") != "yes":
+        flash("Confirm that you own or are authorized to edit this video.")
+        return redirect(url_for("index"))
+    video = request.files.get("video")
+    if not video or not video.filename:
+        flash("Choose a video file.")
+        return redirect(url_for("index"))
+    extension = Path(video.filename).suffix.lower()
+    if extension not in ALLOWED_EXTENSIONS:
+        flash("Unsupported video format. Use MP4, MOV, MKV, WEBM, or M4V.")
+        return redirect(url_for("index"))
+    job_id = uuid.uuid4().hex[:10]
+    source = UPLOAD_DIR / f"{job_id}_{safe_name(video.filename)}"
+    video.save(source)
+    job = {"id": job_id, "filename": video.filename, "status": "queued",
+           "progress": 0, "clips": [], "created_at": datetime.now().isoformat()}
+    with jobs_lock:
+        jobs[job_id] = job
+    thread = threading.Thread(target=run_clip_job,
+                              args=(job_id, source, request.form.get("clip_seconds", 30),
+                                    request.form.get("clip_count", 5)), daemon=True)
+    thread.start()
+    flash("Video uploaded. Clip processing started.")
+    return redirect(url_for("index"))
+
+
+@app.route("/outputs/<path:filename>")
+def download_clip(filename):
+    return send_from_directory(OUTPUT_DIR, filename, as_attachment=True)
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000, debug=False, threaded=True)
