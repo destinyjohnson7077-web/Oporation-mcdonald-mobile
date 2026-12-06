@@ -73,3 +73,63 @@ def upsert_analytics_records(path: str | Path, records: Iterable[dict[str, Any]]
     temporary.write_text(payload, encoding="utf-8")
     temporary.replace(destination)
     return len(existing)
+
+
+def read_analytics_records(path: str | Path) -> list[dict[str, Any]]:
+    """Read local first-party analytics JSONL, skipping malformed records."""
+    source = Path(path)
+    if not source.exists():
+        return []
+    records = []
+    for line in source.read_text(encoding="utf-8").splitlines():
+        try:
+            item = json.loads(line)
+            if (isinstance(item, dict)
+                    and item.get("source") == "youtube_analytics_own_channel"
+                    and item.get("video_id")):
+                records.append(item)
+        except (ValueError, TypeError):
+            continue
+    return records
+
+
+def join_first_party_outcomes(
+    candidates: Iterable[dict[str, Any]],
+    analytics_records: Iterable[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Join public Scout candidates to own-channel outcomes by exact video ID only."""
+    by_video: dict[str, dict[str, Any]] = {}
+    for record in analytics_records:
+        if record.get("source") != "youtube_analytics_own_channel":
+            continue
+        video_id = str(record.get("video_id") or "").strip()
+        if not video_id:
+            continue
+        current = by_video.get(video_id)
+        if current is None or str(record.get("synced_at", "")) > str(current.get("synced_at", "")):
+            by_video[video_id] = record
+
+    joined = []
+    for candidate in candidates:
+        video_id = str(candidate.get("video_id") or "").strip()
+        outcome = by_video.get(video_id)
+        if not outcome:
+            continue
+        joined.append({
+            "video_id": video_id,
+            "title": str(candidate.get("title") or "Untitled"),
+            "scout_brain_score": candidate.get("scout_brain_score"),
+            "views": outcome.get("views"),
+            "engagedViews": outcome.get("engagedViews"),
+            "averageViewDuration": outcome.get("averageViewDuration"),
+            "averageViewPercentage": outcome.get("averageViewPercentage"),
+            "estimatedMinutesWatched": outcome.get("estimatedMinutesWatched"),
+            "likes": outcome.get("likes"),
+            "comments": outcome.get("comments"),
+            "shares": outcome.get("shares"),
+            "subscribersGained": outcome.get("subscribersGained"),
+            "start_date": outcome.get("start_date"),
+            "end_date": outcome.get("end_date"),
+            "source": "first_party_channel_analytics_exact_video_id",
+        })
+    return joined
