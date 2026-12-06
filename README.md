@@ -44,6 +44,11 @@ Start the app and paste your existing YouTube Data API v3 key into the **YouTube
 
 For a key used by a local Termux app, set Google Cloud **Application restrictions** to **None** and keep **API restrictions** limited to **YouTube Data API v3**. If Google reports that the API is disabled, enable YouTube Data API v3 in the same Google Cloud project that owns the key. Never paste API keys, OAuth client secrets, or access tokens into GitHub or chat.
 
+## Video discovery ranking and feedback
+Search results are enriched with public view, like, comment, and duration metadata, then ranked with a transparent 100-point discovery score. The initial score favors engagement, meaningful view counts, and short-form-friendly durations. Videos up to 180 seconds are labeled **Short-form candidate**; the YouTube Data API does not expose reliable frame orientation here, so this is not a guarantee that a video is a vertical YouTube Short.
+
+Use **Good pick** and **Poor pick** on search results to save feedback locally. These labels create a training dataset for later personalization; the current score is a heuristic, not a trained AI model yet. Feedback is stored in ignored `data/ai_feedback.json` and is never committed to GitHub. Search results remain discovery metadata: only use footage you own or have permission to edit.
+
 ## Clip Pool
 Search results can be added to the local Clip Pool from the dashboard. New entries start as **Permission required**. Confirm that you have editing permission from the creator or rightsholder before marking an entry authorized. An authorized entry still requires you to provide the authorized source video file in the clip-creation form; YouTube search metadata is not downloadable footage.
 
