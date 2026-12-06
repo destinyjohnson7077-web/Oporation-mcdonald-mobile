@@ -66,6 +66,16 @@ class ScoutBrainTests(unittest.TestCase):
         self.assertEqual(len(report["topic_summaries"]), 2)
         self.assertEqual(report["top_candidates"][0]["video_id"], "video01")
         self.assertEqual(report["top_candidates"][0]["momentum_status"], "measured")
+        self.assertGreaterEqual(report["top_candidates"][0]["trend_rating"], 0)
+        self.assertLessEqual(report["top_candidates"][0]["trend_rating"], 1000)
+        self.assertEqual(report["top_candidates"][0]["overall_rank"], 1)
+        self.assertEqual(report["top_candidates"][0]["topic_rank"], 1)
+        self.assertIn(report["top_candidates"][0]["recommendation"], {
+            "collect_more_data", "stale_or_low_confidence", "priority_review",
+            "promising_review", "monitor",
+        })
+        self.assertEqual(report["top_candidates"][1]["recommendation"], "collect_more_data")
+        self.assertIn("median_trend_rating", report["topic_summaries"][0])
         self.assertEqual(saved["method"]["type"], "deterministic_metadata_heuristic")
 
     def test_malformed_record_is_counted_without_losing_following_jsonl(self):
