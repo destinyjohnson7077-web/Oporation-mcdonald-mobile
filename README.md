@@ -92,6 +92,10 @@ tail -n 30 data/scout_training.log
 cat data/scout_topic_profile.json
 ```
 
+Open the live video-by-video status page in the app at `http://127.0.0.1:5000/scout-status`, or use the **Open Scout Video Status** shortcut on the dashboard. It refreshes every 30 seconds and displays the latest saved public metrics, snapshot deltas, topic status, and run checkpoint. The refresh is for viewing saved data; YouTube metrics are sampled on each successful collector round, not continuously.
+
+The collector logs safe YouTube API error reasons and messages without logging request URLs or API keys. It checkpoints topic-level progress after each search and writes periodic five-minute heartbeat messages while waiting between hourly metric rounds. Global credential/quota configuration failures stop safely; transient network/server failures are retried.
+
 Outputs stay local and are ignored by Git:
 - `data/scout_training_data.jsonl` — hourly public-metric snapshots and changes.
 - `data/clip_feature_training.jsonl` — FFmpeg features from local rendered clips.
