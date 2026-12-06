@@ -647,9 +647,10 @@ def scout_intelligence():
         pass
     topics = report.get("topic_summaries", [])
     candidates = report.get("top_candidates", [])
-    from intelligence.channel_analytics import read_analytics_records, join_first_party_outcomes
+    from intelligence.channel_analytics import read_analytics_records, join_first_party_outcomes, summarize_score_outcomes
     analytics_path = BASE_DIR / "data" / "channel_video_analytics.jsonl"
     own_outcomes = join_first_party_outcomes(candidates, read_analytics_records(analytics_path))
+    score_calibration = summarize_score_outcomes(own_outcomes)
     page = """
     <!doctype html><html lang="en"><head>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -718,13 +719,26 @@ def scout_intelligence():
       </tr>{% endfor %}</tbody></table></div>
       {% else %}<p class="muted">No exact matches yet. Sync your channel analytics from Channel Intelligence after connecting YouTube. Scout will not guess or infer matches.</p>{% endif %}
     </section>
+    <section class="card"><h2>Observed score calibration</h2>
+      <p class="muted">This compares Scout's existing score bands with actual outcomes from your own matched videos. It is descriptive feedback, not model training or a claim that higher scores cause better results. Bands with fewer than five videos are marked as small samples.</p>
+      <div class="tablewrap"><table><thead><tr>
+      <th>Scout score band</th><th>Matched videos</th><th>Median views</th><th>Median engaged views</th><th>Median average viewed</th><th>Sample quality</th>
+      </tr></thead><tbody>
+      {% for band in score_calibration %}<tr>
+      <td>{{band.get('score_band')}}</td><td>{{band.get('sample_count')}}</td>
+      <td>{{band.get('median_views') if band.get('median_views') is not none else '—'}}</td>
+      <td>{{band.get('median_engaged_views') if band.get('median_engaged_views') is not none else '—'}}</td>
+      <td>{{band.get('median_average_view_percentage') if band.get('median_average_view_percentage') is not none else '—'}}{% if band.get('median_average_view_percentage') is not none %}%{% endif %}</td>
+      <td>{{band.get('sample_warning')}}</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
     <section class="card"><b>Scoring components</b>
       <p class="muted">35% view velocity · 25% engagement rate · 25% observed momentum · 15% snapshot confidence and freshness.</p>
       <p class="muted">A high metadata score does not grant permission to use footage. Clip production must use local media the user owns or is authorized to edit, with human review before publishing.</p>
     </section>
     </main></body></html>
     """
-    return render_template_string(page, report=report, topics=topics, candidates=candidates, own_outcomes=own_outcomes)
+    return render_template_string(page, report=report, topics=topics, candidates=candidates, own_outcomes=own_outcomes, score_calibration=score_calibration)
 
 
 @app.route("/scout-status")
