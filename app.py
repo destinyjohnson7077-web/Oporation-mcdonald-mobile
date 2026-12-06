@@ -34,7 +34,11 @@ TOKEN_FILE = BASE_DIR / "token.json"
 os.environ.setdefault("OAUTHLIB_INSECURE_TRANSPORT", "1")
 
 REDIRECT_URI = "http://localhost:5000/oauth2callback"
-SCOPES = ["https://www.googleapis.com/auth/youtube.readonly"]
+SCOPES = [
+    "https://www.googleapis.com/auth/youtube.readonly",
+    "https://www.googleapis.com/auth/yt-analytics.readonly",
+    "https://www.googleapis.com/auth/yt-analytics-monetary.readonly",
+]
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "change-this-local-development-secret")
@@ -232,9 +236,10 @@ small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overfl
 <small>The key is verified before saving and stored in the ignored config/youtube_api_key file, never in GitHub.</small>
 </section>
 <section class="card"><h2>YouTube account</h2>
-<p class="muted">{% if connected %}Your Google YouTube account is connected (read-only access).{% else %}Connect your YouTube account to read channel information.{% endif %}</p>
-<div style="margin-top:12px"><a class="button" href="{{url_for('connect_youtube')}}"> {{'Reconnect account' if connected else 'Connect YouTube'}} </a>
-{% if connected %} <a class="button secondary" href="{{url_for('disconnect_youtube')}}">Disconnect</a>{% endif %}</div>
+<p class="muted">{% if connected %}Your Google YouTube account is connected with read-only channel access. Analytics access is requested separately during sign-in.{% else %}Connect your YouTube account to read channel information and your own performance analytics.{% endif %}</p>
+<div style="margin-top:12px"><a class="button" href="{{url_for('connect_youtube')}}"> {{'Reconnect account / approve analytics' if connected else 'Connect YouTube'}} </a>
+{% if connected %} <a class="button secondary" href="{{url_for('analytics_dashboard')}}">Open Channel Intelligence</a> <a class="button secondary" href="{{url_for('disconnect_youtube')}}">Disconnect</a>{% endif %}</div>
+<small>Requested permissions are read-only. The app cannot upload, edit, or delete channel videos.</small>
 </section>
 <section class="card"><h2>Find videos</h2><form method="post" action="{{url_for('search')}}">
 <input name="query" placeholder="Search YouTube topics or creators" required value="{{query}}">
@@ -482,6 +487,61 @@ def oauth_callback():
     except Exception as exc:
         flash("Google sign-in failed: " + str(exc))
     return redirect(url_for("index"))
+
+
+@app.route("/analytics")
+def analytics_dashboard():
+    client = get_youtube_client()
+    if client is None:
+        flash("Connect your YouTube account first.")
+        return redirect(url_for("index"))
+    from datetime import date, timedelta
+    end_date = date.today() - timedelta(days=2)
+    start_date = end_date - timedelta(days=27)
+    report = []
+    headers = []
+    error = None
+    try:
+        from google.oauth2.credentials import Credentials
+        from googleapiclient.discovery import build
+        creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES)
+        yt_analytics = build("youtubeAnalytics", "v2", credentials=creds, cache_discovery=False)
+        response = yt_analytics.reports().query(
+            ids="channel==MINE",
+            startDate=start_date.isoformat(),
+            endDate=end_date.isoformat(),
+            dimensions="video",
+            metrics="views,engagedViews,averageViewDuration,averageViewPercentage,estimatedMinutesWatched,likes,comments,shares,subscribersGained,estimatedRevenue",
+            sort="-views",
+            maxResults=25
+        ).execute()
+        headers = [item.get("name", "") for item in response.get("columnHeaders", [])]
+        report = response.get("rows", [])
+    except Exception as exc:
+        details = getattr(exc, "content", b"")
+        try:
+            payload = json.loads(details.decode("utf-8") if isinstance(details, bytes) else details)
+            error = payload.get("error", {}).get("message", str(exc))
+        except Exception:
+            error = str(exc)
+    page = """
+    <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#111018"><title>Channel Intelligence</title>
+    <style>:root{color-scheme:dark}body{margin:0;background:#111018;color:#f4f0f8;font:14px system-ui}
+    main{max-width:900px;margin:auto;padding:18px}.card{background:#1c1924;border:1px solid #393044;border-radius:14px;padding:16px;margin-bottom:14px}
+    h1{font-size:22px}p,small{color:#b9afc5}a{color:#e0c5f6}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}
+    th,td{text-align:right;padding:9px;border-bottom:1px solid #393044}th:first-child,td:first-child{text-align:left;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+    </style></head><body><main><p><a href="/">← Dashboard</a></p><h1>Channel Intelligence</h1>
+    <section class="card"><b>Last 28 reporting days</b><p>Data is from your authorized YouTube Analytics account. Recent days may not be available yet.</p>
+    {% if error %}<p><b>Analytics could not load:</b> {{error}}</p><p>If Google says insufficient permissions, return to the dashboard and reconnect YouTube to approve the new analytics access.</p>
+    {% elif report %}<div class="tablewrap"><table><thead><tr>{% for h in headers %}<th>{{h}}</th>{% endfor %}</tr></thead><tbody>
+    {% for row in report %}<tr>{% for value in row %}<td>{{"%.2f"|format(value) if value is number else value}}</td>{% endfor %}</tr>{% endfor %}
+    </tbody></table></div><p>Revenue is estimated reporting data, not a guaranteed payout.</p>
+    {% else %}<p>No video-level analytics rows were returned for this period yet.</p>{% endif %}</section>
+    <section class="card"><b>How Scout will use this</b><p>These results are the first feedback source for comparing published-video outcomes with Scout's predictions. They are channel analytics, not public competitor data or a trained AI model.</p></section>
+    </main></body></html>
+    """
+    return render_template_string(page, headers=headers, report=report, error=error)
 
 
 @app.route("/disconnect")
