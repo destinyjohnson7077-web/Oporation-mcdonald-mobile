@@ -226,7 +226,7 @@ input{background:#100e16;color:white;width:100%;margin:5px 0 10px}button,.button
 small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overflow:hidden;margin-top:8px}.bar span{display:block;height:100%;background:#b78ad8}
 </style></head><body>
 <header><h1>Operation McDonald</h1><p>Mobile creator research & authorized clip production</p></header>
-<main>
+<main><p style="margin:0 0 12px"><a class="button secondary" href="/scout-status">Open Scout Video Status</a></p>
 {% with messages = get_flashed_messages() %}{% for message in messages %}<div class="card">{{message}}</div>{% endfor %}{% endwith %}
 <section class="card"><h2>YouTube API key</h2>
 <p class="muted">{% if api_key_configured %}A key is saved locally on this device. The key itself is never displayed.{% else %}No API key is configured on this device yet. Add the existing key from Google Cloud here.{% endif %}</p>
