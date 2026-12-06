@@ -134,3 +134,49 @@ def join_first_party_outcomes(
             "source": "first_party_channel_analytics_exact_video_id",
         })
     return joined
+
+
+def summarize_score_outcomes(
+    joined_outcomes: Iterable[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Describe observed own-channel outcomes by Scout score band; never fit a model."""
+    from statistics import median
+
+    bands = [(0, 19), (20, 39), (40, 59), (60, 79), (80, 100)]
+    grouped: dict[tuple[int, int], list[dict[str, Any]]] = {band: [] for band in bands}
+    for item in joined_outcomes:
+        try:
+            score = float(item.get("scout_brain_score"))
+            if not math.isfinite(score) or score < 0 or score > 100:
+                continue
+        except (TypeError, ValueError):
+            continue
+        band = next((bounds for bounds in bands if bounds[0] <= score <= bounds[1]), None)
+        if band:
+            grouped[band].append(item)
+
+    summaries = []
+    for (low, high), items in grouped.items():
+        def values(metric: str) -> list[float]:
+            collected = []
+            for item in items:
+                try:
+                    number = float(item.get(metric))
+                    if math.isfinite(number):
+                        collected.append(number)
+                except (TypeError, ValueError):
+                    continue
+            return collected
+
+        views = values("views")
+        retention = values("averageViewPercentage")
+        engaged = values("engagedViews")
+        summaries.append({
+            "score_band": f"{low}–{high}",
+            "sample_count": len(items),
+            "median_views": median(views) if views else None,
+            "median_engaged_views": median(engaged) if engaged else None,
+            "median_average_view_percentage": median(retention) if retention else None,
+            "sample_warning": "Small sample" if len(items) < 5 else "Observed sample",
+        })
+    return summaries
