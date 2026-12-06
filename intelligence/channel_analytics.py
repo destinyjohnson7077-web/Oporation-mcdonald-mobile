@@ -142,8 +142,8 @@ def summarize_score_outcomes(
     """Describe observed own-channel outcomes by Scout score band; never fit a model."""
     from statistics import median
 
-    bands = [(0, 19), (20, 39), (40, 59), (60, 79), (80, 100)]
-    grouped: dict[tuple[int, int], list[dict[str, Any]]] = {band: [] for band in bands}
+    bands = [(0, 20), (20, 40), (40, 60), (60, 80), (80, 100.0000001)]
+    grouped: dict[tuple[int, float], list[dict[str, Any]]] = {band: [] for band in bands}
     for item in joined_outcomes:
         try:
             score = float(item.get("scout_brain_score"))
@@ -151,7 +151,8 @@ def summarize_score_outcomes(
                 continue
         except (TypeError, ValueError):
             continue
-        band = next((bounds for bounds in bands if bounds[0] <= score <= bounds[1]), None)
+        band = next((bounds for bounds in bands
+                     if bounds[0] <= score < bounds[1]), None)
         if band:
             grouped[band].append(item)
 
@@ -172,7 +173,7 @@ def summarize_score_outcomes(
         retention = values("averageViewPercentage")
         engaged = values("engagedViews")
         summaries.append({
-            "score_band": f"{low}–{high}",
+            "score_band": f"{low}–{int(high)}" if high > 100 else f"{low}–<{int(high)}",
             "sample_count": len(items),
             "median_views": median(views) if views else None,
             "median_engaged_views": median(engaged) if engaged else None,
