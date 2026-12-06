@@ -1,5 +1,6 @@
 import importlib.util
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 MODULE = Path(__file__).resolve().parents[1] / "intelligence" / "dataset_discovery.py"
@@ -62,6 +63,28 @@ class DatasetDiscoveryTests(unittest.TestCase):
         self.assertEqual(first["id"], second["id"])
         self.assertEqual(first["provider"], "test")
         self.assertIn("license_status", first)
+
+
+    def test_datagov_v4_response_normalizes_records(self):
+        payload = {
+            "results": [{
+                "identifier": "dataset-123",
+                "slug": "sample-dataset",
+                "title": "Speech Emotion Survey",
+                "description": "Research metadata",
+                "publisher": "Example Agency",
+                "keyword": ["speech", "emotion"],
+                "landingPage": "https://example.gov/dataset",
+                "dcat": {"license": "https://creativecommons.org/publicdomain/zero/1.0/"}
+            }]
+        }
+        with patch.object(discovery, "http_json", return_value=payload) as mocked:
+            rows = discovery.search_ckan("speech emotion", 10)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["external_id"], "dataset-123")
+        self.assertEqual(rows[0]["url"], "https://example.gov/dataset")
+        self.assertIn("Example Agency", rows[0]["description"])
+        self.assertIn("X-Api-Key", mocked.call_args.kwargs["headers"])
 
     def test_metadata_only_source_policy(self):
         self.assertIn("huggingface", discovery.ADAPTERS)
