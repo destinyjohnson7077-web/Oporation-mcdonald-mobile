@@ -25,12 +25,15 @@ def load_or_create_secret_key(path: str | Path, env_value: str | None = None) ->
     try:
         with destination.open("x", encoding="utf-8") as secret_file:
             secret_file.write(generated)
-        try:
-            os.chmod(destination, 0o600)
-        except OSError:
-            # Some platforms do not expose POSIX permission semantics.
-            pass
-        return generated
     except FileExistsError:
-        # Another app process created the key at the same time.
-        return destination.read_text(encoding="utf-8").strip()
+        # Another app process created the key at the same time, or left an empty file.
+        existing = destination.read_text(encoding="utf-8").strip()
+        if existing:
+            return existing
+        destination.write_text(generated, encoding="utf-8")
+    try:
+        os.chmod(destination, 0o600)
+    except OSError:
+        # Some platforms do not expose POSIX permission semantics.
+        pass
+    return generated
