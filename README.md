@@ -74,3 +74,21 @@ The run lasts up to 10 hours and checks the topic groups hourly. Keep Termux run
 Outputs are local only: `data/scout_training_data.jsonl` and `data/scout_topic_profile.json`. They are ignored by Git and never include API credentials. The collector uses YouTube Data API search quota (roughly 800 units per full hourly round with these eight queries; actual use may vary) and can stop early if quota or connectivity fails.
 
 **Important:** This is a 10-hour research/data-collection run, not a guarantee of a trained machine-learning model. It collects examples and calibrates observable topic momentum; a true personalized model needs enough labeled Good pick/Poor pick feedback. YouTube's API does not provide reliable vertical-orientation data or authoritative live player counts for Fortnite/GTA, so the collector uses recent upload activity, views-per-hour, and engagement as public interest proxies. It does not download videos or bypass creator permissions.
+
+
+## Reliability and entertainment research
+
+The 10-hour collector now supports append-only data checkpoints, atomic progress files, a log, temporary-network retries, a single-run lock, stale-lock recovery, and resume without duplicating already-recorded video/topic pairs. It caps itself at 80 YouTube search requests per run to leave quota room for interactive searches. YouTube quota allocations and request buckets can change; check the current Google Cloud quota page before running.
+
+Before a long run on Android:
+1. Open Android Settings → Apps → Termux → Battery and set battery use to **Unrestricted** (wording varies by device).
+2. In Termux, run `termux-wake-lock` before starting the collector. This helps prevent sleep but does not guarantee Android will never stop the process.
+3. Run `python train_scout.py`. Keep Termux available and check `data/scout_training.log` and `data/scout_topic_profile.json` for progress.
+4. If Termux or the phone restarts, open Termux and run the same command again. The collector resumes from saved records and avoids duplicate video/topic rows. Do not delete the local data folder if you want to resume.
+5. When finished, release the wake lock with `termux-wake-unlock`.
+
+Read `GRABBY_ENTERTAINMENT_RESEARCH.md` for the topic map, clip-quality signals, scoring roadmap, platform metric limitations, and compliance guidance.
+
+### Reddit data boundary
+
+Reddit's current policies require approval for Reddit API data access and prohibit AI/ML training on Reddit data without express written permission from the relevant rightsholders. This project therefore treats "Reddit stories" as a topic category only; it does not scrape Reddit posts/comments or use them as training examples. Use original scripts, licensed submissions, or creator-authorized story material instead.
