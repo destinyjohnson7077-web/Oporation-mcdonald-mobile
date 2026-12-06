@@ -171,8 +171,16 @@ def collect(yt, category, query):
     return rows
 
 def main():
+    global STOP
     if LOCK.exists():
-        raise SystemExit("A Scout run may already be active. Check data/scout_training.lock; do not start a second copy.")
+        try:
+            old_pid = int(LOCK.read_text(encoding="utf-8").strip())
+            os.kill(old_pid, 0)
+            raise SystemExit("A Scout run appears active (PID " + str(old_pid) + "). Do not start a second copy.")
+        except ProcessLookupError:
+            LOCK.unlink(missing_ok=True)
+        except (ValueError, OSError):
+            LOCK.unlink(missing_ok=True)
     LOCK.write_text(str(os.getpid()), encoding="utf-8")
     signal.signal(signal.SIGINT, handle_stop)
     signal.signal(signal.SIGTERM, handle_stop)
@@ -190,6 +198,9 @@ def main():
             started = datetime.fromisoformat(started_text).timestamp() if started_text else time.time()
         except ValueError:
             started = time.time()
+        if time.time() >= started + HOURS * 3600:
+            started = time.time()
+            old_profile = {}
         deadline = started + HOURS * 3600
         rounds = int(old_profile.get("rounds_completed", 0))
         totals = {name: 0 for name in TOPICS}
@@ -210,8 +221,8 @@ def main():
                     if STOP:
                         break
                     try:
-                        rows = collect(yt, category, query)
                         search_calls += 1
+                        rows = collect(yt, category, query)
                         with OUT.open("a", encoding="utf-8") as handle:
                             for row in rows:
                                 key = (row["video_id"], category)
