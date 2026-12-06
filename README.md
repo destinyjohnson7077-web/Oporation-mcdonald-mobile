@@ -14,7 +14,7 @@ A Flask-based Android/Termux dashboard for managing authorized YouTube research 
 ## Important boundaries
 - YouTube Data API does not provide a video-download endpoint. Search results are metadata, not downloadable media.
 - Only upload or process video files you own or have permission to edit. Do not use this app to bypass platform restrictions or download videos without authorization.
-- OAuth credentials, API keys, tokens, uploaded videos, and generated clips must remain local and must not be committed to GitHub.
+- OAuth credentials, API keys, tokens, uploaded videos, and generated clips must remain local and must not be committed to GitHub. The Flask session-signing key is generated randomly on first launch and persisted in the ignored `config/flask_secret_key` file; set `FLASK_SECRET_KEY` to override it in a managed deployment. Do not expose the local development server to the public internet.
 
 ## Install in Termux
 ```bash
