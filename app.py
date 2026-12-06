@@ -685,23 +685,11 @@ def scout_status():
     except (OSError, ValueError, TypeError):
         pass
 
-    latest = {}
-    try:
-        with snapshots_file.open(encoding="utf-8") as handle:
-            for line in handle:
-                try:
-                    item = json.loads(line)
-                    key = (item.get("video_id"), item.get("category"))
-                    if all(key):
-                        latest[key] = item
-                except (ValueError, TypeError):
-                    continue
-    except OSError:
-        pass
+    from intelligence.scout_brain import read_snapshots
 
-    videos = sorted(latest.values(),
-                    key=lambda item: item.get("collected_at", ""),
-                    reverse=True)
+    grouped, _, _ = read_snapshots(snapshots_file)
+    videos = [rows[-1] for rows in grouped.values() if rows]
+    videos.sort(key=lambda item: item.get("collected_at", ""), reverse=True)
     page = """
     <!doctype html><html lang="en"><head>
     <meta name="viewport" content="width=device-width,initial-scale=1">
