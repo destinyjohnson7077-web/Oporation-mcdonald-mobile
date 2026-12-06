@@ -65,6 +65,18 @@ Analytics are for the user's own authorized channel, not competitor channels. Re
 
 This is the first outcome-feedback foundation for Scout. It does not yet automatically join analytics rows to Scout candidate records, train a predictive model, or infer monetization eligibility.
 
+## Run the test suite
+
+From the repository root, install the project requirements and run:
+
+```bash
+python -m pip install -r requirements.txt
+python -m compileall -q app.py train_scout.py intelligence tests
+python -m unittest discover -s tests -v
+```
+
+The Scout Brain tests use temporary sample snapshots; they do not call YouTube, need an API key, or alter your saved Scout dataset. Dashboard smoke tests render the local Flask pages without connecting to Google.
+
 ## Notes
 This is the initial repository foundation. The clipper creates short vertical excerpts from locally uploaded, authorized source files. Advanced speech-based highlight ranking and caption transcription are follow-on features, not yet implemented.
 
