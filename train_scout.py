@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Resumable, crash-tolerant 12-hour AI Scout research collector.
 
-Collects public YouTube metadata only. It does not download media and does not
-use Reddit user-generated content as ML training data.
+Collects public YouTube metadata and analyzes locally rendered output clips only.
+It does not download media or use Reddit user-generated content as ML training data.
 """
 import json
 import os
