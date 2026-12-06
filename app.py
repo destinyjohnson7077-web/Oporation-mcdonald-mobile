@@ -593,5 +593,76 @@ def download_clip(filename):
     return send_from_directory(OUTPUT_DIR, filename, as_attachment=True)
 
 
+@app.route("/scout-status")
+def scout_status():
+    """Show the latest public-metadata snapshot for each video tracked by Scout."""
+    data_dir = BASE_DIR / "data"
+    profile_file = data_dir / "scout_topic_profile.json"
+    snapshots_file = data_dir / "scout_training_data.jsonl"
+    profile = {}
+    try:
+        profile = json.loads(profile_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        pass
+
+    latest = {}
+    try:
+        with snapshots_file.open(encoding="utf-8") as handle:
+            for line in handle:
+                try:
+                    item = json.loads(line)
+                    key = (item.get("video_id"), item.get("category"))
+                    if all(key):
+                        latest[key] = item
+                except (ValueError, TypeError):
+                    continue
+    except OSError:
+        pass
+
+    videos = sorted(latest.values(),
+                    key=lambda item: item.get("collected_at", ""),
+                    reverse=True)
+    page = """
+    <!doctype html><html lang="en"><head>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="refresh" content="30">
+    <meta name="theme-color" content="#111018"><title>Scout Video Status</title>
+    <style>
+    :root{color-scheme:dark}body{margin:0;background:#111018;color:#f4f0f8;font:14px system-ui}
+    main{max-width:1100px;margin:auto;padding:18px}.card{background:#1c1924;border:1px solid #393044;border-radius:14px;padding:16px;margin:12px 0}
+    h1{font-size:22px}p,small,.muted{color:#b9afc5}a{color:#e0c5f6}
+    .tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:850px}
+    th,td{text-align:right;padding:9px;border-bottom:1px solid #393044}
+    th:first-child,td:first-child{text-align:left;max-width:320px}
+    td:first-child a{font-weight:600} .pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#342b40}
+    </style></head><body><main>
+    <p><a href="/">← Dashboard</a></p><h1>Scout · Video-by-video status</h1>
+    <section class="card">
+    <b>Run status: <span class="pill">{{ profile.get('status','waiting for first checkpoint') }}</span></b>
+    <p>Started: {{profile.get('run_started_at','Not started')}} · Last checkpoint: {{profile.get('last_updated_at','No checkpoint yet')}}</p>
+    <p>Rounds: {{profile.get('rounds_completed',0)}} · Search requests: {{profile.get('search_calls_this_run',0)}} / 60 · Tracked video/topic pairs: {{videos|length}}</p>
+    <small>This page refreshes every 30 seconds. It shows public YouTube metadata snapshots, not live view counts. A video appears after its first successful collection; metric changes appear after later hourly snapshots.</small>
+    </section>
+    <section class="card"><b>{{videos|length}} tracked video/topic records</b>
+    {% if videos %}<div class="tablewrap"><table><thead><tr>
+    <th>Video / channel</th><th>Topic</th><th>Status</th><th>Views</th><th>Likes</th><th>Comments</th><th>Δ Views</th><th>Δ Likes</th><th>Δ Comments</th><th>Engagement</th><th>Scout score</th><th>Snapshots</th><th>Last collected</th>
+    </tr></thead><tbody>
+    {% for v in videos %}<tr>
+    <td><a href="{{v.get('watch_url','#')}}" target="_blank" rel="noopener">{{v.get('title','Untitled video')}}</a><br><small>{{v.get('channel_title','Unknown channel')}}</small></td>
+    <td>{{v.get('category','')}}</td><td><span class="pill">Tracked</span></td>
+    <td>{{"{:,}".format(v.get('views',0))}}</td><td>{{"{:,}".format(v.get('likes',0))}}</td><td>{{"{:,}".format(v.get('comments',0))}}</td>
+    <td>{{v.get('views_delta') if v.get('views_delta') is not none else '—'}}</td>
+    <td>{{v.get('likes_delta') if v.get('likes_delta') is not none else '—'}}</td>
+    <td>{{v.get('comments_delta') if v.get('comments_delta') is not none else '—'}}</td>
+    <td>{{"%.2f"|format(v.get('engagement_rate',0)*100)}}%</td>
+    <td>{{v.get('scout_score',0)}} / 100</td><td>{{v.get('snapshot_number',1)}}</td>
+    <td>{{v.get('collected_at','')}}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<p class="muted">No videos have been collected yet. Start the Scout run and refresh after its first successful search round.</p>{% endif %}
+    </section></main></body></html>
+    """
+    return render_template_string(page, profile=profile, videos=videos)
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=False, threaded=True)
