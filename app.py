@@ -91,7 +91,23 @@ def search_youtube(query, max_results=10):
                 })
         return videos, None
     except Exception as exc:
-        return [], "YouTube API error: " + str(exc)
+        details = getattr(exc, "content", b"")
+        try:
+            payload = json.loads(details.decode("utf-8") if isinstance(details, bytes) else details)
+            error = payload.get("error", {})
+            reason = (error.get("errors") or [{}])[0].get("reason", "")
+            message = error.get("message", str(exc))
+            if reason in ("keyInvalid", "API_KEY_INVALID"):
+                return [], "Google rejected this API key. Check that the key was copied correctly."
+            if reason in ("accessNotConfigured", "SERVICE_DISABLED"):
+                return [], "YouTube Data API v3 is not enabled for the Google Cloud project used by this key."
+            if reason in ("quotaExceeded", "dailyLimitExceeded"):
+                return [], "This Google Cloud project's YouTube API quota has been exhausted."
+            if reason in ("ipRefererBlocked", "refererNotAllowed"):
+                return [], "The API key's application restrictions are blocking this local Termux request. Set application restrictions to None and keep the YouTube Data API v3 API restriction enabled."
+            return [], "YouTube API error (" + str(getattr(exc, "status_code", "")) + "): " + message
+        except Exception:
+            return [], "YouTube API error: " + str(exc)
 
 
 def video_duration_seconds(path):
@@ -156,6 +172,13 @@ small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overfl
 <header><h1>Operation McDonald</h1><p>Mobile creator research & authorized clip production</p></header>
 <main>
 {% with messages = get_flashed_messages() %}{% for message in messages %}<div class="card">{{message}}</div>{% endfor %}{% endwith %}
+<section class="card"><h2>YouTube API key</h2>
+<p class="muted">{% if api_key_configured %}A key is saved locally on this device. The key itself is never displayed.{% else %}No API key is configured on this device yet. Add the existing key from Google Cloud here.{% endif %}</p>
+<form method="post" action="{{url_for('save_api_key')}}">
+<input type="password" name="api_key" placeholder="Paste existing YouTube Data API v3 key" autocomplete="off" required>
+<button>Verify and save API key</button></form>
+<small>The key is verified before saving and stored in the ignored config/youtube_api_key file, never in GitHub.</small>
+</section>
 <section class="card"><h2>YouTube account</h2>
 <p class="muted">{% if connected %}Your Google YouTube account is connected (read-only access).{% else %}Connect your YouTube account to read channel information.{% endif %}</p>
 <div style="margin-top:12px"><a class="button" href="{{url_for('connect_youtube')}}"> {{'Reconnect account' if connected else 'Connect YouTube'}} </a>
@@ -185,6 +208,43 @@ small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overfl
 """
 
 
+@app.route("/settings/api-key", methods=["POST"])
+def save_api_key():
+    global YOUTUBE_API_KEY
+    candidate = request.form.get("api_key", "").strip()
+    if not candidate:
+        flash("Paste your YouTube API key first.")
+        return redirect(url_for("index"))
+    try:
+        from googleapiclient.discovery import build
+        yt = build("youtube", "v3", developerKey=candidate, cache_discovery=False)
+        yt.videos().list(part="id", id="dQw4w9WgXcQ").execute()
+        KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
+        KEY_FILE.write_text(candidate, encoding="utf-8")
+        YOUTUBE_API_KEY = candidate
+        flash("YouTube API key verified and saved on this device. It is not stored in GitHub.")
+    except Exception as exc:
+        details = getattr(exc, "content", b"")
+        try:
+            payload = json.loads(details.decode("utf-8") if isinstance(details, bytes) else details)
+            error = payload.get("error", {})
+            reason = (error.get("errors") or [{}])[0].get("reason", "")
+            if reason in ("keyInvalid", "API_KEY_INVALID"):
+                message = "Google rejected that key. Copy the API key again from Google Cloud."
+            elif reason in ("accessNotConfigured", "SERVICE_DISABLED"):
+                message = "Enable YouTube Data API v3 in the Google Cloud project that owns this key."
+            elif reason in ("ipRefererBlocked", "refererNotAllowed"):
+                message = "The key's application restriction is blocking Termux. Set Application restrictions to None; keep API restrictions limited to YouTube Data API v3."
+            elif reason in ("quotaExceeded", "dailyLimitExceeded"):
+                message = "The YouTube API quota for this Google Cloud project is exhausted."
+            else:
+                message = error.get("message", str(exc))
+        except Exception:
+            message = str(exc)
+        flash("API key was not saved: " + message)
+    return redirect(url_for("index"))
+
+
 @app.route("/")
 def index():
     connected = get_youtube_client() is not None
@@ -192,7 +252,8 @@ def index():
         job_list = [dict(v) for v in jobs.values()]
     job_list.reverse()
     return render_template_string(PAGE, connected=connected, jobs=job_list,
-                                  videos=[], query="", search_error=None)
+                                  videos=[], query="", search_error=None,
+                                  api_key_configured=bool(YOUTUBE_API_KEY))
 
 
 @app.route("/search", methods=["POST"])
@@ -203,7 +264,8 @@ def search():
     with jobs_lock:
         job_list = list(jobs.values())
     return render_template_string(PAGE, connected=connected, jobs=job_list,
-                                  videos=videos, query=query, search_error=error)
+                                  videos=videos, query=query, search_error=error,
+                                  api_key_configured=bool(YOUTUBE_API_KEY))
 
 
 @app.route("/connect")
