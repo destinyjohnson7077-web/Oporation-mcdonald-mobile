@@ -41,7 +41,10 @@ SCOPES = [
 ]
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "change-this-local-development-secret")
+from security.local_secrets import load_or_create_secret_key
+app.secret_key = load_or_create_secret_key(
+    BASE_DIR / "config" / "flask_secret_key", os.environ.get("FLASK_SECRET_KEY")
+)
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024 * 1024
 
 jobs = {}
