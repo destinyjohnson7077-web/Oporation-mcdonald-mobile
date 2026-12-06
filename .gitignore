@@ -18,6 +18,8 @@ oauth_code_verifier.txt
 
 # Local runtime data and logs
 data/scout_training_data.jsonl
+data/scout_intelligence.json
+data/scout_intelligence.json.tmp
 data/scout_topic_profile.json
 data/scout_training.log
 data/scout_training.lock
