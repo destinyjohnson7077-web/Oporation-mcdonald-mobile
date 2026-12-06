@@ -210,11 +210,18 @@ def connect_youtube():
         return redirect(url_for("index"))
     try:
         from google_auth_oauthlib.flow import Flow
-        flow = Flow.from_client_secrets_file(str(CLIENT_SECRET_FILE), scopes=SCOPES,
-                                             redirect_uri=REDIRECT_URI)
+        flow = Flow.from_client_secrets_file(
+            str(CLIENT_SECRET_FILE), scopes=SCOPES, redirect_uri=REDIRECT_URI,
+            autogenerate_code_verifier=True
+        )
         authorization_url, state = flow.authorization_url(
             access_type="offline", include_granted_scopes="true", prompt="consent")
         (BASE_DIR / "oauth_state.txt").write_text(state, encoding="utf-8")
+        if not flow.code_verifier:
+            raise RuntimeError("OAuth PKCE code verifier was not generated.")
+        (BASE_DIR / "oauth_code_verifier.txt").write_text(
+            flow.code_verifier, encoding="utf-8"
+        )
         return redirect(authorization_url)
     except Exception as exc:
         flash("Could not start Google sign-in: " + str(exc))
@@ -226,11 +233,19 @@ def oauth_callback():
     try:
         from google_auth_oauthlib.flow import Flow
         saved_state = (BASE_DIR / "oauth_state.txt").read_text(encoding="utf-8")
-        flow = Flow.from_client_secrets_file(str(CLIENT_SECRET_FILE), scopes=SCOPES,
-                                             state=saved_state, redirect_uri=REDIRECT_URI)
-        flow.fetch_token(authorization_response=request.url)
+        verifier_file = BASE_DIR / "oauth_code_verifier.txt"
+        if not verifier_file.exists():
+            raise RuntimeError("The OAuth code verifier is missing. Start sign-in again from the dashboard.")
+        saved_verifier = verifier_file.read_text(encoding="utf-8").strip()
+        flow = Flow.from_client_secrets_file(
+            str(CLIENT_SECRET_FILE), scopes=SCOPES, state=saved_state,
+            redirect_uri=REDIRECT_URI, autogenerate_code_verifier=True
+        )
+        flow.code_verifier = saved_verifier
+        flow.fetch_token(authorization_response=request.url, code_verifier=saved_verifier)
         TOKEN_FILE.write_text(flow.credentials.to_json(), encoding="utf-8")
         (BASE_DIR / "oauth_state.txt").unlink(missing_ok=True)
+        verifier_file.unlink(missing_ok=True)
         flash("YouTube account connected.")
     except Exception as exc:
         flash("Google sign-in failed: " + str(exc))
