@@ -16,6 +16,7 @@ BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE_DIR / "uploads"
 OUTPUT_DIR = BASE_DIR / "outputs"
 JOBS_DIR = BASE_DIR / "jobs"
+POOL_FILE = BASE_DIR / "data" / "clip_pool.json"
 for folder in (UPLOAD_DIR, OUTPUT_DIR, JOBS_DIR):
     folder.mkdir(exist_ok=True)
 
@@ -42,6 +43,25 @@ app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024 * 1024
 jobs = {}
 jobs_lock = threading.Lock()
 ALLOWED_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
+pool_lock = threading.Lock()
+
+
+def load_clip_pool():
+    try:
+        data = json.loads(POOL_FILE.read_text(encoding="utf-8"))
+        return {
+            "videos": data.get("videos", []),
+            "blocked_creators": data.get("blocked_creators", []),
+        }
+    except (OSError, ValueError, TypeError):
+        return {"videos": [], "blocked_creators": []}
+
+
+def save_clip_pool(pool):
+    POOL_FILE.parent.mkdir(parents=True, exist_ok=True)
+    temp_file = POOL_FILE.with_suffix(".tmp")
+    temp_file.write_text(json.dumps(pool, indent=2, ensure_ascii=False), encoding="utf-8")
+    temp_file.replace(POOL_FILE)
 
 
 def safe_name(value):
@@ -188,7 +208,17 @@ small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overfl
 <input name="query" placeholder="Search YouTube topics or creators" required value="{{query}}">
 <button>Search YouTube</button></form>
 {% if search_error %}<p class="muted">{{search_error}}</p>{% endif %}
-{% for video in videos %}<div class="video">{% if video.thumbnail %}<img src="{{video.thumbnail}}" alt="">{% endif %}<div><a href="{{video.url}}" target="_blank" rel="noopener">{{video.title}}</a><br><small>{{video.channel}}</small></div></div>{% endfor %}
+{% for video in videos %}<div class="video">{% if video.thumbnail %}<img src="{{video.thumbnail}}" alt="">{% endif %}<div style="flex:1"><a href="{{video.url}}" target="_blank" rel="noopener">{{video.title}}</a><br><small>{{video.channel}}</small>
+{% if video.id in pool_ids %}<p><small>Already in Clip Pool</small></p>{% elif video.channel in blocked_creators %}<p><small>Creator is blocked</small></p>{% else %}<form method="post" action="{{url_for('add_to_pool')}}"><input type="hidden" name="video_id" value="{{video.id}}"><input type="hidden" name="title" value="{{video.title}}"><input type="hidden" name="channel" value="{{video.channel}}"><input type="hidden" name="thumbnail" value="{{video.thumbnail}}"><input type="hidden" name="url" value="{{video.url}}"><button class="secondary">+ Add to Clip Pool</button></form>{% endif %}</div></div>{% endfor %}
+</section>
+<section class="card"><h2>Clip Pool · {{pool|length}} videos</h2>
+<p class="muted">Saved locally on this device. New discoveries need permission verification before they can be treated as authorized footage.</p>
+{% if pool %}{% for item in pool %}<div class="video">{% if item.thumbnail %}<img src="{{item.thumbnail}}" alt="">{% endif %}<div style="flex:1"><b>{{item.title}}</b><br><small>{{item.channel}} · {{item.status|replace('_',' ')|title}}</small><p><a href="{{item.url}}" target="_blank" rel="noopener">Open on YouTube</a></p>
+{% if item.status == 'permission_required' %}<form method="post" action="{{url_for('authorize_pool_item')}}"><input type="hidden" name="video_id" value="{{item.id}}"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="permission_confirmed" value="yes" required style="width:auto;margin:8px 0"> I have permission from this creator/rightsholder to edit this video.</label><button>Confirm permission</button></form>{% else %}<small>Authorized source file still needs to be supplied in Create vertical clips below.</small>{% endif %}
+<form method="post" action="{{url_for('remove_pool_item')}}" style="margin-top:8px"><input type="hidden" name="video_id" value="{{item.id}}"><button class="secondary">Remove video</button></form>
+<form method="post" action="{{url_for('block_pool_creator')}}" style="margin-top:8px"><input type="hidden" name="channel" value="{{item.channel}}"><button class="secondary">Flag & remove creator</button></form>
+</div></div>{% endfor %}{% else %}<p class="muted">Your Clip Pool is empty. Search for videos above and tap + Add to Clip Pool.</p>{% endif %}
+{% if blocked_creators %}<p class="muted">Blocked creators: {{blocked_creators|join(', ')}}</p>{% endif %}
 </section>
 <section class="card"><h2>Create vertical clips</h2>
 <p class="muted">Upload a video you own or are authorized to edit. Search results are not downloadable media.</p>
@@ -245,15 +275,94 @@ def save_api_key():
     return redirect(url_for("index"))
 
 
+@app.route("/pool/add", methods=["POST"])
+def add_to_pool():
+    video_id = request.form.get("video_id", "").strip()
+    title = request.form.get("title", "").strip()
+    channel = request.form.get("channel", "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,20}", video_id) or not title or not channel:
+        flash("Could not add that video: its YouTube details were incomplete.")
+        return redirect(url_for("index"))
+    with pool_lock:
+        pool = load_clip_pool()
+        if channel in pool["blocked_creators"]:
+            flash("This creator is blocked and cannot be added to the Clip Pool.")
+        elif any(item.get("id") == video_id for item in pool["videos"]):
+            flash("That video is already in your Clip Pool.")
+        else:
+            pool["videos"].append({
+                "id": video_id, "title": title[:300], "channel": channel[:200],
+                "thumbnail": request.form.get("thumbnail", "").strip(),
+                "url": "https://www.youtube.com/watch?v=" + video_id,
+                "status": "permission_required",
+                "added_at": datetime.now().isoformat(),
+            })
+            save_clip_pool(pool)
+            flash("Added to Clip Pool. Verify editing permission before using the footage.")
+    return redirect(url_for("index"))
+
+
+@app.route("/pool/authorize", methods=["POST"])
+def authorize_pool_item():
+    video_id = request.form.get("video_id", "").strip()
+    if request.form.get("permission_confirmed") != "yes":
+        flash("Permission confirmation is required.")
+        return redirect(url_for("index"))
+    with pool_lock:
+        pool = load_clip_pool()
+        item = next((v for v in pool["videos"] if v.get("id") == video_id), None)
+        if not item:
+            flash("That video is no longer in your Clip Pool.")
+        elif item.get("channel") in pool["blocked_creators"]:
+            flash("This creator is blocked; the video cannot be authorized.")
+        else:
+            item["status"] = "authorized_source_needed"
+            item["permission_confirmed_at"] = datetime.now().isoformat()
+            save_clip_pool(pool)
+            flash("Permission marked as confirmed. Supply your authorized source file below to create clips.")
+    return redirect(url_for("index"))
+
+
+@app.route("/pool/remove", methods=["POST"])
+def remove_pool_item():
+    video_id = request.form.get("video_id", "").strip()
+    with pool_lock:
+        pool = load_clip_pool()
+        before = len(pool["videos"])
+        pool["videos"] = [v for v in pool["videos"] if v.get("id") != video_id]
+        save_clip_pool(pool)
+    flash("Video removed from Clip Pool." if len(pool["videos"]) < before else "Video was not found in Clip Pool.")
+    return redirect(url_for("index"))
+
+
+@app.route("/pool/block-creator", methods=["POST"])
+def block_pool_creator():
+    channel = request.form.get("channel", "").strip()
+    if not channel:
+        flash("Creator name was missing.")
+        return redirect(url_for("index"))
+    with pool_lock:
+        pool = load_clip_pool()
+        pool["blocked_creators"] = sorted(set(pool["blocked_creators"] + [channel]))
+        pool["videos"] = [v for v in pool["videos"] if v.get("channel") != channel]
+        save_clip_pool(pool)
+    flash("Creator flagged and removed. Their videos are blocked from being added again.")
+    return redirect(url_for("index"))
+
+
 @app.route("/")
 def index():
     connected = get_youtube_client() is not None
     with jobs_lock:
         job_list = [dict(v) for v in jobs.values()]
     job_list.reverse()
+    pool_data = load_clip_pool()
     return render_template_string(PAGE, connected=connected, jobs=job_list,
                                   videos=[], query="", search_error=None,
-                                  api_key_configured=bool(YOUTUBE_API_KEY))
+                                  api_key_configured=bool(YOUTUBE_API_KEY),
+                                  pool=pool_data["videos"],
+                                  pool_ids=[v.get("id") for v in pool_data["videos"]],
+                                  blocked_creators=pool_data["blocked_creators"])
 
 
 @app.route("/search", methods=["POST"])
@@ -263,9 +372,13 @@ def search():
     connected = get_youtube_client() is not None
     with jobs_lock:
         job_list = list(jobs.values())
+    pool_data = load_clip_pool()
     return render_template_string(PAGE, connected=connected, jobs=job_list,
                                   videos=videos, query=query, search_error=error,
-                                  api_key_configured=bool(YOUTUBE_API_KEY))
+                                  api_key_configured=bool(YOUTUBE_API_KEY),
+                                  pool=pool_data["videos"],
+                                  pool_ids=[v.get("id") for v in pool_data["videos"]],
+                                  blocked_creators=pool_data["blocked_creators"])
 
 
 @app.route("/connect")
