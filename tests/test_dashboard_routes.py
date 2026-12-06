@@ -44,7 +44,7 @@ class ScoutDashboardRouteTests(unittest.TestCase):
             data_dir = Path(folder) / "data"
             data_dir.mkdir()
             (data_dir / "scout_training_data.jsonl").write_text(
-                json.dumps(row) + r"\\n", encoding="utf-8"
+                json.dumps(row) + r"\n", encoding="utf-8"
             )
             with patch("app.BASE_DIR", Path(folder)):
                 response = self.client.get("/scout-status")
