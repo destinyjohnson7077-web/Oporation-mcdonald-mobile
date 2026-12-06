@@ -22,6 +22,14 @@ class LocalSecretKeyTests(unittest.TestCase):
             self.assertEqual(value, "externally-configured-secret")
             self.assertFalse(path.exists())
 
+    def test_empty_existing_file_is_replaced_with_random_key(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "flask_secret_key"
+            path.write_text("", encoding="utf-8")
+            key = load_or_create_secret_key(path)
+            self.assertEqual(path.read_text(encoding="utf-8"), key)
+            self.assertEqual(len(key), 64)
+
     def test_existing_local_key_is_preserved(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "flask_secret_key"
