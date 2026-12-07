@@ -692,8 +692,8 @@ def upload():
     video.save(source)
     permission_record_id = "user-upload-confirmation-" + job_id
     job = {"id": job_id, "filename": video.filename, "source_path": str(source),
-           "clip_seconds": max(10, min(int(request.form.get("clip_seconds", 30)), 180)),
-           "clip_count": max(1, min(int(request.form.get("clip_count", 5)), 10)),
+           "clip_seconds": request.form.get("clip_seconds", "30"),
+           "clip_count": request.form.get("clip_count", "5"),
            "permission_record_id": permission_record_id, "rights_confirmed": True,
            "status": "queued", "progress": 0, "clips": [],
            "created_at": datetime.now().isoformat()}
