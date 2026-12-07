@@ -28,29 +28,11 @@ disconnect/reconnect YouTube, and approve the requested permissions. If Google
 keeps reusing the old grant, remove this app's access from your Google Account
 third-party connections and connect again. Never put OAuth files in GitHub.
 
-## 3. Queue a video
+## 3. Queue a local video in the dashboard
 
-Create `data/upload_queue.json` on the phone. Example:
+Open **Viral Voltage upload queue** from the main dashboard. Choose a file already inside `outputs/` or `uploads/`, enter its title and optional description/tags, and confirm that you own it or have documented permission to publish it. The item is added as an **unapproved private draft**. Tap **Approve private upload** only when you are ready. This approval is separate from approving a public discovery candidate.
 
-```json
-[
-  {
-    "id": "vv-short-001",
-    "file": "outputs/short-001.mp4",
-    "title": "You Won't Believe This Moment 😳",
-    "description": "A quick viral entertainment moment. #shorts #viral",
-    "tags": ["shorts", "viral", "entertainment"],
-    "categoryId": "24",
-    "privacyStatus": "private",
-    "approved": true,
-    "rights_confirmed": true,
-    "publish_approved": false
-  }
-]
-```
-
-Only enqueue videos you own or have explicit permission to publish. Do not
-re-upload compilations or creator clips just because they are publicly visible.
+The local queue is stored in ignored `data/upload_queue.json`. The discovery queue is never copied into it.
 
 ## 4. Test one upload privately
 
