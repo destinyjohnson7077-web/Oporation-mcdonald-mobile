@@ -38,6 +38,7 @@ SCOPES = [
     "https://www.googleapis.com/auth/youtube.readonly",
     "https://www.googleapis.com/auth/yt-analytics.readonly",
     "https://www.googleapis.com/auth/yt-analytics-monetary.readonly",
+    "https://www.googleapis.com/auth/youtube.upload",
 ]
 
 app = Flask(__name__)
@@ -238,6 +239,7 @@ small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overfl
 <header><h1>Operation McDonald</h1><p>Mobile creator research & authorized clip production</p></header>
 <main><p style="margin:0 0 12px"><a class="button secondary" href="/scout-status">Open Scout Video Status</a> <a class="button secondary" href="/scout-intelligence">Open Scout Intelligence</a></p>
 <p style="margin:0 0 12px"><a class="button" href="/shorts-queue">Open 1M+ Shorts Approval Queue</a></p>
+<p style="margin:0 0 12px"><a class="button secondary" href="/shorts-monitor">Shorts monitor controls</a></p>
 {% with messages = get_flashed_messages() %}{% for message in messages %}<div class="card">{{message}}</div>{% endfor %}{% endwith %}
 <section class="card"><h2>YouTube API key</h2>
 <p class="muted">{% if api_key_configured %}A key is saved locally on this device. The key itself is never displayed.{% else %}No API key is configured on this device yet. Add the existing key from Google Cloud here.{% endif %}</p>
@@ -817,6 +819,77 @@ def scout_status():
 SHORTS_QUEUE_FILE = BASE_DIR / "data" / "shorts_review_queue.json"
 SHORTS_MIN_VIEWS = 1_000_000
 SHORTS_TOPICS = ("Minecraft", "Fortnite", "GTA", "viral entertainment")
+
+SHORTS_MONITOR_PID = BASE_DIR / "data" / "shorts_monitor.pid"
+SHORTS_MONITOR_LOG = BASE_DIR / "data" / "shorts_monitor.log"
+
+
+def shorts_monitor_status():
+    try:
+        pid = int(SHORTS_MONITOR_PID.read_text(encoding="utf-8").strip())
+        os.kill(pid, 0)
+        return {"running": True, "pid": pid}
+    except (OSError, ValueError):
+        return {"running": False, "pid": None}
+
+
+@app.route("/shorts-monitor")
+def shorts_monitor_page():
+    status = shorts_monitor_status()
+    page = """
+    <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#111018"><title>Viral Voltage · Monitor</title>
+    <style>:root{color-scheme:dark}body{margin:0;background:#111018;color:#f4f0f8;font:14px system-ui}main{max-width:760px;margin:auto;padding:18px}.card{background:#1c1924;border:1px solid #393044;border-radius:14px;padding:16px;margin:12px 0}p,small{color:#b9afc5}a{color:#e0c5f6}button{background:#b78ad8;color:#170f20;border:0;border-radius:9px;padding:11px 14px;font-weight:700}.secondary{background:#393044;color:white}</style></head>
+    <body><main><p><a href="/shorts-queue">← Approval queue</a> · <a href="/">Dashboard</a></p><h1>Automatic 1M+ Shorts monitor</h1>
+    <section class="card"><b>Status: {{ "Running" if status.running else "Stopped" }}</b>
+    <p>When running, it searches Minecraft, Fortnite, GTA, and viral entertainment every 12 hours, adds new candidates with at least 1,000,000 views and a duration up to 180 seconds, and leaves them pending for your manual review.</p>
+    <p>It does not download videos or publish anything. Four search requests per cycle are approximately 400 YouTube Data API quota units per cycle, plus small metadata lookup costs. Actual Short/vertical status still needs your inspection.</p>
+    {% if status.running %}<form method="post" action="/shorts-monitor/stop"><button class="secondary">Stop monitor</button></form>{% else %}<form method="post" action="/shorts-monitor/start"><button>Start 12-hour monitor</button></form>{% endif %}
+    </section><section class="card"><b>Android background note</b><p>The monitor runs as a local Termux background process while Android allows it. Keep Termux battery use set to Unrestricted; a wake lock can help, but Android can still stop the process. Restarting the Flask dashboard does not automatically restart a stopped monitor.</p></section></main></body></html>
+    """
+    return render_template_string(page, status=status)
+
+
+@app.route("/shorts-monitor/start", methods=["POST"])
+def shorts_monitor_start():
+    status = shorts_monitor_status()
+    if status["running"]:
+        flash("The Shorts monitor is already running.")
+        return redirect(url_for("shorts_monitor_page"))
+    if not YOUTUBE_API_KEY:
+        flash("Save your YouTube Data API key on the dashboard before starting the monitor.")
+        return redirect(url_for("shorts_monitor_page"))
+    SHORTS_MONITOR_PID.parent.mkdir(parents=True, exist_ok=True)
+    log_handle = SHORTS_MONITOR_LOG.open("a", encoding="utf-8")
+    try:
+        process = subprocess.Popen(
+            [os.sys.executable, str(BASE_DIR / "shorts_monitor.py"), "--interval-hours", "12"],
+            cwd=str(BASE_DIR), stdin=subprocess.DEVNULL, stdout=log_handle,
+            stderr=subprocess.STDOUT, start_new_session=True, close_fds=True,
+        )
+        SHORTS_MONITOR_PID.write_text(str(process.pid), encoding="utf-8")
+        flash("12-hour Shorts monitor started. New finds will enter the review queue, not the upload queue.")
+    except Exception as exc:
+        flash("Could not start the monitor: " + str(exc)[:250])
+    finally:
+        log_handle.close()
+    return redirect(url_for("shorts_monitor_page"))
+
+
+@app.route("/shorts-monitor/stop", methods=["POST"])
+def shorts_monitor_stop():
+    status = shorts_monitor_status()
+    if status["running"]:
+        try:
+            import signal
+            os.kill(status["pid"], signal.SIGTERM)
+            flash("Stop signal sent to the Shorts monitor.")
+        except OSError as exc:
+            flash("Could not stop monitor: " + str(exc))
+    else:
+        flash("The Shorts monitor is not running.")
+    return redirect(url_for("shorts_monitor_page"))
+
 
 
 @app.route("/shorts-queue")
