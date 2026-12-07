@@ -49,8 +49,8 @@ class UploadControlCenterTests(unittest.TestCase):
         response = self.client.get("/upload-queue")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Upload status overview", response.data)
-        self.assertIn(b"1 pending", response.data)
-        self.assertIn(b"1 uploaded", response.data)
+        self.assertIn(b">1</b> pending", response.data)
+        self.assertIn(b">1</b> uploaded", response.data)
         self.assertIn(b"Network error", response.data)
         self.assertIn(b"2026-12-07T10:00:00", response.data)
 
@@ -72,7 +72,7 @@ class UploadControlCenterTests(unittest.TestCase):
         self.save_queue([{"id": "legacy-1", "status": "error", "approved": True,
                           "rights_confirmed": True, "privacyStatus": "private"}])
         page = self.client.get("/upload-queue")
-        self.assertIn(b"1 failed", page.data)
+        self.assertIn(b">1</b> failed", page.data)
         self.client.post("/upload-queue/retry", data={"id": "legacy-1"})
         self.assertEqual(self.load_queue()[0]["status"], "pending")
 
