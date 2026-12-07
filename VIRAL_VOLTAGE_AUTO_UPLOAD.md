@@ -150,3 +150,28 @@ Metadata suggestions are currently deterministic filename-based defaults,
 not AI-generated descriptions or virality predictions. The clip pipeline does
 not download media, publish automatically, or grant rights to third-party
 content.
+
+
+## Ranked local clip production
+
+The dashboard's **Create vertical clips** form now runs the local FFmpeg clip
+intelligence analyzer against the uploaded source. The user must confirm that
+they own the source or have documented permission to edit it before processing
+starts. Public YouTube discovery entries are not downloaded or used as source
+media.
+
+The analyzer ranks candidate windows using silence/dead-air and scene-change
+signals. The renderer selects the strongest non-overlapping windows, then
+creates 1080×1920 H.264/AAC MP4 files. It fits and pads the original frame to
+avoid silently cropping off source content. Each render is checked with
+ffprobe for duration and exact output dimensions.
+
+Completed clips are automatically added to **Clip Approval Studio** with the
+upload form's rights confirmation and a local permission-reference ID. This
+reference records the user's confirmation; it is not independent legal proof
+of ownership or permission. Review approval is still required, followed by a
+separate private-upload approval. Public publishing remains separately locked.
+
+The score is an explainable technical activity heuristic, not a trained model,
+creative understanding, or prediction of views/retention. Speech transcription,
+caption generation, and creative payoff detection are not included yet.
