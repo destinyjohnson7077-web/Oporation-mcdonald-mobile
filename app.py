@@ -60,6 +60,39 @@ def persist_job(job):
     with jobs_lock:
         jobs[str(job["id"])] = saved
     return saved
+
+scheduled_job_ids = set()
+
+def launch_clip_job(job_id):
+    with jobs_lock:
+        job = jobs.get(str(job_id))
+        if not job or job.get("status") != "queued" or str(job_id) in scheduled_job_ids:
+            return False
+        source = Path(job.get("source_path", "")).resolve()
+        if source.parent != UPLOAD_DIR.resolve() or not source.is_file():
+            job["status"] = "error"
+            job["error"] = "The original uploaded source is missing or its path is invalid."
+            job["finished_at"] = datetime.now().isoformat()
+            snapshot = dict(job)
+        else:
+            scheduled_job_ids.add(str(job_id))
+            snapshot = dict(job)
+    if snapshot.get("status") == "error":
+        persist_job(snapshot)
+        return False
+
+    def worker():
+        try:
+            run_clip_job(
+                str(job_id), source, snapshot.get("clip_seconds", 30),
+                snapshot.get("clip_count", 5), snapshot.get("permission_record_id", ""),
+            )
+        finally:
+            with jobs_lock:
+                scheduled_job_ids.discard(str(job_id))
+
+    threading.Thread(target=worker, daemon=True).start()
+    return True
 ALLOWED_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
 pool_lock = threading.Lock()
 
@@ -304,6 +337,8 @@ small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overfl
 <button>Upload and create clips</button></form>
 </section>
 <section class="card"><h2>Processing jobs</h2>
+<form method="post" action="/production-jobs/start-queued"><button class="secondary">Start saved queued jobs</button></form>
+<p class="muted">Jobs are saved locally. If the app restarts during rendering, the job is marked Needs review and is not automatically rerun.</p>
 {% if jobs %}{% for job in jobs %}<div style="padding:10px 0;border-bottom:1px solid #393044"><b>{{job.filename}}</b><p class="muted">{{job.status}}{% if job.error %} — {{job.error}}{% endif %}</p><div class="bar"><span style="width:{{job.progress}}%"></span></div>
 {% for clip in job.clips %}<p><a href="{{url_for('download_clip',filename=clip)}}">Download {{clip}}</a></p>{% endfor %}</div>{% endfor %}{% else %}<p class="muted">No processing jobs yet.</p>{% endif %}
 </section>
@@ -663,11 +698,18 @@ def upload():
            "status": "queued", "progress": 0, "clips": [],
            "created_at": datetime.now().isoformat()}
     persist_job(job)
-    thread = threading.Thread(target=run_clip_job,
-                              args=(job_id, source, job["clip_seconds"],
-                                    job["clip_count"], permission_record_id), daemon=True)
-    thread.start()
+    launch_clip_job(job_id)
     flash("Video uploaded. Ranked highlight analysis and rendering started; completed clips will enter Clip Approval Studio.")
+    return redirect(url_for("index"))
+
+
+@app.route("/production-jobs/start-queued", methods=["POST"])
+def start_queued_production_jobs():
+    with jobs_lock:
+        queued_ids = [job_id for job_id, job in jobs.items()
+                      if job.get("status") == "queued"]
+    started = sum(1 for job_id in queued_ids if launch_clip_job(job_id))
+    flash(f"Started {started} queued production job(s). Jobs run one at a time; interrupted jobs require review.")
     return redirect(url_for("index"))
 
 
