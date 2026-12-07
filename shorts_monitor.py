@@ -96,6 +96,7 @@ def main():
     args = parser.parse_args()
     interval = max(6.0, min(args.interval_hours, 24.0)) * 3600
 
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
