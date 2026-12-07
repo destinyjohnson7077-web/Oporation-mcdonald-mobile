@@ -9,6 +9,7 @@ This is an isolated, stdlib-only bridge between Operation McDonald's job queue a
 - Only supported video extensions are accepted.
 - Job IDs are restricted to safe filename characters.
 - Commands are passed as an argument array with `shell=False`.
+- Timeouts are restricted to 30 seconds through 24 hours.
 - The worker calls Chopify's `prepare` stage only. Human review and render/publish remain separate steps.
 - Source files, manifests, transcripts and rendered media should stay local and must not be committed to Git.
 
@@ -16,7 +17,7 @@ The permission flag is an explicit workflow gate, not legal verification. The op
 
 ## Manifest example
 
-Save this as a local file such as `authorized_job.json` (do not commit real manifests):
+The format is defined in `schemas/worker-job.schema.json`. Save this as a local file such as `authorized_job.json` (do not commit real manifests):
 
 ```json
 {
@@ -28,21 +29,43 @@ Save this as a local file such as `authorized_job.json` (do not commit real mani
 }
 ```
 
-## Run on Windows
+## Prepare the isolated Windows benchmark
 
-From PowerShell, after installing Chopify in its own Python 3.11+ environment:
+Use PowerShell from the Operation McDonald repository:
 
 ```powershell
-python workers/chopify_worker.py .\authorized_job.json --chopify-root C:\AI\chopify --projects-root C:\AI\operation-mcdonald-worker
+.\workers\windows\prepare_chopify.ps1
 ```
 
-The script uses the Python interpreter that launches the worker. Therefore invoke it with the Python executable from the Chopify virtual environment, for example:
+That clones the pinned Chopify v1.4.0 tag into `%USERPROFILE%\AI\chopify` and creates a Python 3.11 virtual environment. It does not install Python packages or process footage.
+
+After reviewing the pinned repository's `requirements.txt`, explicitly opt into package installation:
 
 ```powershell
-C:\AI\chopify\.venv\Scripts\python.exe workers\chopify_worker.py .\authorized_job.json --chopify-root C:\AI\chopify --projects-root C:\AI\operation-mcdonald-worker
+.\workers\windows\prepare_chopify.ps1 -InstallDependencies
+```
+
+The script refuses to overwrite an existing target directory. It requires Git, the Python 3.11 launcher and FFmpeg/ffprobe on PATH.
+
+## Run a permission-cleared sample
+
+From the Operation McDonald repository:
+
+```powershell
+C:\Users\YOUR_USER\AI\chopify\.venv\Scripts\python.exe workers\chopify_worker.py .\authorized_job.json --chopify-root C:\Users\YOUR_USER\AI\chopify --projects-root C:\Users\YOUR_USER\AI\operation-mcdonald-worker
 ```
 
 It writes `worker_result.json` in the job project folder. Chopify prepares candidates; it does not automatically approve, render, upload or publish them.
+
+## Tests
+
+Run the stdlib-only safety checks:
+
+```powershell
+py -3.11 -m unittest discover -s workers/tests -v
+```
+
+GitHub Actions also runs the worker tests on Python 3.11 and 3.14.
 
 ## Current boundary
 
