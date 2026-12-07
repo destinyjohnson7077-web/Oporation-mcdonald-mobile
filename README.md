@@ -61,7 +61,7 @@ The dashboard includes a Channel Intelligence page at `/analytics`. It requests 
 
 After updating the app, reconnect YouTube from the dashboard and approve the additional read-only Analytics permissions. The OAuth scopes include `yt-analytics.readonly` and `yt-analytics-monetary.readonly`; the latter is needed for estimated revenue. If Google reports insufficient permissions, reconnect and consent again. If the Analytics API is unavailable or the channel has no reportable data yet, the page displays the returned error or an empty-state message.
 
-Analytics are for the user's own authorized channel, not competitor channels. Recent reporting dates may be delayed. Estimated revenue is not a guaranteed payout. The app does not upload, edit, or delete YouTube content.
+Analytics are for the user's own authorized channel, not competitor channels. Recent reporting dates may be delayed. Estimated revenue is not a guaranteed payout. The analytics dashboard does not edit or delete existing YouTube content. A separate guarded uploader can publish local files only after explicit approval and rights confirmation; see the Viral Voltage publishing section below.
 
 The Channel Intelligence page includes an explicit **Sync my channel analytics locally** action. It paginates through video-level rows (200 per API page) for the authenticated channel over the latest 28 available reporting days (ending two days before the current date), then upserts normalized records by video ID and reporting window into `data/channel_video_analytics.jsonl`. This file is ignored by Git and remains on the device. Sync is user-triggered; Scout does not silently collect account analytics. These first-party records are kept separate from public competitor snapshots. Scout Intelligence now displays an outcome row only when a public Scout candidate's exact video ID matches a saved first-party analytics record; it uses the newest synced record for that video. No fuzzy matching, competitor outcome inference, predictive model training, or monetization-eligibility inference is performed. The dashboard also groups matched first-party outcomes into fixed Scout score bands and reports median views, engaged views, and average viewed percentage. Bands with fewer than five matched videos are explicitly labeled small samples; this is descriptive calibration only, not model training.
 
@@ -161,3 +161,19 @@ python intelligence/dataset_discovery.py export
 You can search a specific provider with `--providers huggingface zenodo`. Each provider returns at most 100 metadata records per query. The engine does not download dataset files, bypass gated access, or declare a dataset approved for machine-learning use. A license label is only a preliminary signal: review the dataset card, terms, provenance, attribution, privacy restrictions, and intended use before importing anything. Unknown or conditional licenses require manual review.
 
 Source definitions and planned adapters are in `config/dataset_sources.json`. OpenML, Kaggle, and AWS Registry of Open Data are listed as planned sources but are not yet active adapters.
+
+
+## 1M+ short-form discovery review queue
+
+Open **1M+ Shorts Approval Queue** from the dashboard or visit `/shorts-queue`. The user-triggered discovery search checks Minecraft, Fortnite, GTA, and viral-entertainment queries, then queues candidates with at least 1,000,000 public views and a duration of 1–180 seconds. Results are deduplicated by video ID and saved locally in the ignored `data/shorts_review_queue.json` file.
+
+The YouTube Data API search response does not reliably identify vertical orientation or prove that a result is a YouTube Short. Treat these as short-form candidates and manually inspect the original link. Search is user-triggered to control API quota. Approve/reject only records your editorial review decision; approval does not grant rights, download footage, or make a video eligible for upload. Only content you own or have documented permission to use can move to a separate publishing workflow.
+
+
+## Scheduled 1M+ Shorts monitor
+
+The dashboard's **Shorts monitor controls** page starts or stops a local Termux monitor. It searches four topics every 12 hours, applying the 1,000,000-view and 180-second filters, then adds only new metadata records to the manual review queue. Four search calls per cycle are approximately 400 YouTube Data API quota units, plus small metadata lookup costs. The YouTube API does not prove vertical format, so manually inspect candidates. The monitor never downloads footage or publishes videos. It runs as a local background process; Android battery controls can still stop it. Keep Termux battery use unrestricted.
+
+## Viral Voltage publishing
+
+The **Viral Voltage upload queue** dashboard lets you select local files inside `outputs/` or `uploads/`, confirm rights, and separately approve a private upload. The `viral_voltage_uploader.py` worker checks every five minutes. Public visibility additionally requires a separate `publish_approved: true` flag; uploads default to private. See `VIRAL_VOLTAGE_AUTO_UPLOAD.md` for setup. The discovery review queue is not connected to the uploader: approving a public video candidate does not download it, transfer rights, or add it to the publishing queue.

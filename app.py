@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -38,6 +39,7 @@ SCOPES = [
     "https://www.googleapis.com/auth/youtube.readonly",
     "https://www.googleapis.com/auth/yt-analytics.readonly",
     "https://www.googleapis.com/auth/yt-analytics-monetary.readonly",
+    "https://www.googleapis.com/auth/youtube.upload",
 ]
 
 app = Flask(__name__)
@@ -237,6 +239,9 @@ small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overfl
 </style></head><body>
 <header><h1>Operation McDonald</h1><p>Mobile creator research & authorized clip production</p></header>
 <main><p style="margin:0 0 12px"><a class="button secondary" href="/scout-status">Open Scout Video Status</a> <a class="button secondary" href="/scout-intelligence">Open Scout Intelligence</a></p>
+<p style="margin:0 0 12px"><a class="button" href="/shorts-queue">Open 1M+ Shorts Approval Queue</a></p>
+<p style="margin:0 0 12px"><a class="button secondary" href="/shorts-monitor">Shorts monitor controls</a></p>
+<p style="margin:0 0 12px"><a class="button secondary" href="/upload-queue">Viral Voltage upload queue</a></p>
 {% with messages = get_flashed_messages() %}{% for message in messages %}<div class="card">{{message}}</div>{% endfor %}{% endwith %}
 <section class="card"><h2>YouTube API key</h2>
 <p class="muted">{% if api_key_configured %}A key is saved locally on this device. The key itself is never displayed.{% else %}No API key is configured on this device yet. Add the existing key from Google Cloud here.{% endif %}</p>
@@ -246,10 +251,10 @@ small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overfl
 <small>The key is verified before saving and stored in the ignored config/youtube_api_key file, never in GitHub.</small>
 </section>
 <section class="card"><h2>YouTube account</h2>
-<p class="muted">{% if connected %}Your Google YouTube account is connected with read-only channel access. Analytics access is requested separately during sign-in.{% else %}Connect your YouTube account to read channel information and your own performance analytics.{% endif %}</p>
+<p class="muted">{% if connected %}Your Google YouTube account is connected. The app requests read access, Analytics access, and upload permission; uploads still require a separate local queue item with rights confirmation.{% else %}Connect your YouTube account for channel access, Analytics, and the separate manually approved upload workflow.{% endif %}</p>
 <div style="margin-top:12px"><a class="button" href="{{url_for('connect_youtube')}}"> {{'Reconnect account / approve analytics' if connected else 'Connect YouTube'}} </a>
 {% if connected %} <a class="button secondary" href="{{url_for('analytics_dashboard')}}">Open Channel Intelligence</a> <a class="button secondary" href="{{url_for('disconnect_youtube')}}">Disconnect</a>{% endif %}</div>
-<small>Requested permissions are read-only. The app cannot upload, edit, or delete channel videos.</small>
+<small>The app can upload only local media through the separate uploader after explicit approval and rights confirmation. It does not edit or delete existing channel videos.</small>
 </section>
 <section class="card"><h2>Find videos</h2><form method="post" action="{{url_for('search')}}">
 <input name="query" placeholder="Search YouTube topics or creators" required value="{{query}}">
@@ -810,6 +815,319 @@ def scout_status():
     </section></main></body></html>
     """
     return render_template_string(page, profile=profile, videos=videos)
+
+
+
+SHORTS_QUEUE_FILE = BASE_DIR / "data" / "shorts_review_queue.json"
+SHORTS_MIN_VIEWS = 1_000_000
+SHORTS_TOPICS = ("Minecraft", "Fortnite", "GTA", "viral entertainment")
+
+SHORTS_MONITOR_PID = BASE_DIR / "data" / "shorts_monitor.pid"
+SHORTS_MONITOR_LOG = BASE_DIR / "data" / "shorts_monitor.log"
+
+
+def shorts_monitor_status():
+    try:
+        pid = int(SHORTS_MONITOR_PID.read_text(encoding="utf-8").strip())
+        os.kill(pid, 0)
+        return {"running": True, "pid": pid}
+    except (OSError, ValueError):
+        return {"running": False, "pid": None}
+
+
+@app.route("/shorts-monitor")
+def shorts_monitor_page():
+    status = shorts_monitor_status()
+    page = """
+    <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#111018"><title>Viral Voltage · Monitor</title>
+    <style>:root{color-scheme:dark}body{margin:0;background:#111018;color:#f4f0f8;font:14px system-ui}main{max-width:760px;margin:auto;padding:18px}.card{background:#1c1924;border:1px solid #393044;border-radius:14px;padding:16px;margin:12px 0}p,small{color:#b9afc5}a{color:#e0c5f6}button{background:#b78ad8;color:#170f20;border:0;border-radius:9px;padding:11px 14px;font-weight:700}.secondary{background:#393044;color:white}</style></head>
+    <body><main><p><a href="/shorts-queue">← Approval queue</a> · <a href="/">Dashboard</a></p><h1>Automatic 1M+ Shorts monitor</h1>
+    <section class="card"><b>Status: {{ "Running" if status.running else "Stopped" }}</b>
+    <p>When running, it searches Minecraft, Fortnite, GTA, and viral entertainment every 12 hours, adds new candidates with at least 1,000,000 views and a duration up to 180 seconds, and leaves them pending for your manual review.</p>
+    <p>It does not download videos or publish anything. Four search requests per cycle are approximately 400 YouTube Data API quota units per cycle, plus small metadata lookup costs. Actual Short/vertical status still needs your inspection.</p>
+    {% if status.running %}<form method="post" action="/shorts-monitor/stop"><button class="secondary">Stop monitor</button></form>{% else %}<form method="post" action="/shorts-monitor/start"><button>Start 12-hour monitor</button></form>{% endif %}
+    </section><section class="card"><b>Android background note</b><p>The monitor runs as a local Termux background process while Android allows it. Keep Termux battery use set to Unrestricted; a wake lock can help, but Android can still stop the process. Restarting the Flask dashboard does not automatically restart a stopped monitor.</p></section></main></body></html>
+    """
+    return render_template_string(page, status=status)
+
+
+@app.route("/shorts-monitor/start", methods=["POST"])
+def shorts_monitor_start():
+    status = shorts_monitor_status()
+    if status["running"]:
+        flash("The Shorts monitor is already running.")
+        return redirect(url_for("shorts_monitor_page"))
+    if not YOUTUBE_API_KEY:
+        flash("Save your YouTube Data API key on the dashboard before starting the monitor.")
+        return redirect(url_for("shorts_monitor_page"))
+    SHORTS_MONITOR_PID.parent.mkdir(parents=True, exist_ok=True)
+    log_handle = SHORTS_MONITOR_LOG.open("a", encoding="utf-8")
+    try:
+        process = subprocess.Popen(
+            [sys.executable, str(BASE_DIR / "shorts_monitor.py"), "--interval-hours", "12"],
+            cwd=str(BASE_DIR), stdin=subprocess.DEVNULL, stdout=log_handle,
+            stderr=subprocess.STDOUT, start_new_session=True, close_fds=True,
+        )
+        SHORTS_MONITOR_PID.write_text(str(process.pid), encoding="utf-8")
+        flash("12-hour Shorts monitor started. New finds will enter the review queue, not the upload queue.")
+    except Exception as exc:
+        flash("Could not start the monitor: " + str(exc)[:250])
+    finally:
+        log_handle.close()
+    return redirect(url_for("shorts_monitor_page"))
+
+
+@app.route("/shorts-monitor/stop", methods=["POST"])
+def shorts_monitor_stop():
+    status = shorts_monitor_status()
+    if status["running"]:
+        try:
+            import signal
+            os.kill(status["pid"], signal.SIGTERM)
+            flash("Stop signal sent to the Shorts monitor.")
+        except OSError as exc:
+            flash("Could not stop monitor: " + str(exc))
+    else:
+        flash("The Shorts monitor is not running.")
+    return redirect(url_for("shorts_monitor_page"))
+
+
+
+@app.route("/shorts-queue")
+def shorts_queue():
+    from intelligence.shorts_review_queue import load_queue
+    items = load_queue(SHORTS_QUEUE_FILE)
+    page = """
+    <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#111018"><title>Viral Voltage · Shorts Review Queue</title>
+    <style>
+    :root{color-scheme:dark}body{margin:0;background:#111018;color:#f4f0f8;font:14px system-ui}
+    main{max-width:900px;margin:auto;padding:18px}.card{background:#1c1924;border:1px solid #393044;border-radius:14px;padding:16px;margin:12px 0}
+    h1{font-size:22px}p,small{color:#b9afc5}a{color:#e0c5f6}button{background:#b78ad8;color:#170f20;border:0;border-radius:9px;padding:10px 13px;font-weight:700}
+    .secondary{background:#393044;color:#fff}.item{border-bottom:1px solid #393044;padding:14px 0}.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#342b40}
+    </style></head><body><main><p><a href="/">← Dashboard</a></p>
+    <h1>Viral Voltage · 1M+ Shorts Review Queue</h1>
+    <section class="card"><b>Minimum views: 1,000,000</b>
+    <p>Discover searches YouTube for short-form candidates in Minecraft, Fortnite, GTA, and viral entertainment. The YouTube API does not expose a definitive Shorts/vertical flag here, so candidates are duration-filtered (3 minutes or less) and must be checked manually.</p>
+    <form method="post" action="/shorts-discover"><button>Search for qualifying videos</button></form>
+    <p><small>Search is user-triggered to control YouTube API quota. It does not download footage or publish anything.</small></p></section>
+    <section class="card"><b>{{items|length}} saved candidates</b>
+    {% for item in items %}<div class="item"><b>{{item.title}}</b><br><small>{{item.channel}} · {{ "{:,}".format(item.views) }} views · {{item.duration}} sec · {{item.topic}}</small>
+    <p><a href="{{item.url}}" target="_blank" rel="noopener">Open original on YouTube</a> · <span class="pill">{{item.status|replace('_',' ')|title}}</span></p>
+    <p><small>Discovered: {{item.discovered_at}} · Video ID: {{item.id}}</small></p>
+    {% if item.status == "pending_approval" %}
+    <form method="post" action="/shorts-review" style="display:inline"><input type="hidden" name="video_id" value="{{item.id}}"><input type="hidden" name="decision" value="approve"><button>Approve candidate</button></form>
+    <form method="post" action="/shorts-review" style="display:inline"><input type="hidden" name="video_id" value="{{item.id}}"><input type="hidden" name="decision" value="reject"><button class="secondary">Reject</button></form>
+    {% endif %}
+    {% if item.status == "approved" %}<p><small>Approved by you for consideration. Rights are still unverified; this is not publish authorization.</small></p>{% endif %}
+    </div>{% else %}<p>No candidates yet. Run a search above.</p>{% endfor %}
+    </section><section class="card"><b>Publishing safety</b><p>Approval only marks a discovery candidate as interesting. The app does not download or reupload third-party Shorts. Only your own content or content with documented rights can proceed to a separate publishing workflow.</p></section>
+    </main></body></html>
+    """
+    return render_template_string(page, items=items)
+
+
+@app.route("/shorts-discover", methods=["POST"])
+def shorts_discover():
+    from intelligence.shorts_review_queue import add_candidates
+    found = []
+    errors = []
+    for topic in SHORTS_TOPICS:
+        videos, error = search_youtube(topic + " shorts", max_results=25)
+        if error:
+            errors.append(error)
+            continue
+        for video in videos:
+            duration = int(video.get("duration", 0) or 0)
+            views = int(video.get("views", 0) or 0)
+            if views < SHORTS_MIN_VIEWS or not (1 <= duration <= 180):
+                continue
+            candidate = dict(video)
+            candidate["topic"] = topic
+            found.append(candidate)
+    added, duplicates = add_candidates(SHORTS_QUEUE_FILE, found, SHORTS_MIN_VIEWS)
+    if errors and not found:
+        flash("Discovery could not complete: " + errors[0])
+    else:
+        flash(f"Found {len(found)} qualifying short-form candidates; added {added} new items and skipped {duplicates} duplicates.")
+    return redirect(url_for("shorts_queue"))
+
+
+@app.route("/shorts-review", methods=["POST"])
+def shorts_review():
+    from intelligence.shorts_review_queue import update_decision
+    video_id = request.form.get("video_id", "").strip()
+    decision = request.form.get("decision", "").strip()
+    if decision not in ("approve", "reject") or not video_id:
+        flash("Invalid review action.")
+    elif update_decision(SHORTS_QUEUE_FILE, video_id, decision):
+        flash("Candidate " + ("approved for consideration. Rights still need verification." if decision == "approve" else "rejected.") )
+    else:
+        flash("Candidate not found.")
+    return redirect(url_for("shorts_queue"))
+
+
+
+UPLOAD_QUEUE_FILE = BASE_DIR / "data" / "upload_queue.json"
+UPLOAD_WORKER_PID = BASE_DIR / "data" / "uploader_worker.pid"
+UPLOAD_WORKER_LOG = BASE_DIR / "data" / "uploader_worker.out"
+
+
+def read_upload_queue():
+    try:
+        payload = json.loads(UPLOAD_QUEUE_FILE.read_text(encoding="utf-8"))
+        return payload if isinstance(payload, list) else []
+    except (OSError, ValueError, TypeError):
+        return []
+
+
+def write_upload_queue(items):
+    UPLOAD_QUEUE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    temp = UPLOAD_QUEUE_FILE.with_suffix(".tmp")
+    temp.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
+    temp.replace(UPLOAD_QUEUE_FILE)
+
+
+def upload_worker_status():
+    try:
+        pid = int(UPLOAD_WORKER_PID.read_text(encoding="utf-8").strip())
+        os.kill(pid, 0)
+        return {"running": True, "pid": pid}
+    except (OSError, ValueError):
+        return {"running": False, "pid": None}
+
+
+@app.route("/upload-queue")
+def upload_queue_page():
+    items = read_upload_queue()
+    media = []
+    for root in (OUTPUT_DIR, UPLOAD_DIR):
+        if root.exists():
+            for path in sorted(root.iterdir()):
+                if path.is_file() and path.suffix.lower() in ALLOWED_EXTENSIONS:
+                    media.append(path.relative_to(BASE_DIR).as_posix())
+    status = upload_worker_status()
+    page = """
+    <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#111018"><title>Viral Voltage · Upload Queue</title>
+    <style>:root{color-scheme:dark}body{margin:0;background:#111018;color:#f4f0f8;font:14px system-ui}main{max-width:800px;margin:auto;padding:18px}.card{background:#1c1924;border:1px solid #393044;border-radius:14px;padding:16px;margin:12px 0}p,small{color:#b9afc5}a{color:#e0c5f6}input,select,textarea,button{font:inherit;border-radius:9px;padding:10px;border:1px solid #51465e;background:#100e16;color:white;width:100%;margin:5px 0 10px}button{background:#b78ad8;color:#170f20;border:0;font-weight:700;cursor:pointer}.secondary{background:#393044;color:white}.item{border-bottom:1px solid #393044;padding:12px 0}</style></head>
+    <body><main><p><a href="/">← Dashboard</a></p><h1>Viral Voltage · Local upload queue</h1>
+    <section class="card"><b>Uploader: {{ "Running" if status.running else "Stopped" }}</b>
+    <p>The worker checks every five minutes. Each item must be added with rights confirmation and then separately approved. Uploads default to private. Nothing in the public discovery queue is copied here.</p>
+    {% if status.running %}<form method="post" action="/upload-worker/stop"><button class="secondary">Stop uploader</button></form>{% else %}<form method="post" action="/upload-worker/start"><button>Start uploader</button></form>{% endif %}
+    <p><a href="/connect-youtube">Reconnect YouTube and approve upload permission</a></p></section>
+    <section class="card"><h2>Add an authorized local video</h2>
+    {% if media %}<form method="post" action="/upload-queue/add">
+    <label>Video file</label><select name="file" required>{% for file in media %}<option value="{{file}}">{{file}}</option>{% endfor %}</select>
+    <label>Video title</label><input name="title" maxlength="100" required placeholder="Viral Voltage Short">
+    <label>Description</label><textarea name="description" rows="3" maxlength="5000"></textarea>
+    <label>Tags (comma separated)</label><input name="tags" placeholder="shorts, viral, entertainment">
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="rights_confirmed" value="yes" required style="width:auto"> I own this video or have documented permission to publish it.</label>
+    <button>Add as unapproved private draft</button></form>{% else %}<p>No local videos found. Create clips or upload authorized media from the main dashboard first.</p>{% endif %}
+    </section><section class="card"><h2>{{items|length}} queued uploads</h2>
+    {% for item in items %}<div class="item"><b>{{item.title}}</b><p><small>{{item.file}} · {{item.status}} · {{item.privacyStatus}}</small></p>
+    {% if item.youtube_video_id %}<p><a href="https://youtu.be/{{item.youtube_video_id}}" target="_blank" rel="noopener">Open uploaded video</a></p>{% endif %}
+    {% if item.status == "pending" and not item.approved %}<form method="post" action="/upload-queue/approve"><input type="hidden" name="id" value="{{item.id}}"><button>Approve private upload</button></form>{% endif %}
+    {% if item.error %}<p><small>Upload error: {{item.error}}</small></p>{% endif %}
+    </div>{% else %}<p>No upload items yet.</p>{% endfor %}
+    </section></main></body></html>
+    """
+    return render_template_string(page, items=items, media=media, status=status)
+
+
+@app.route("/upload-queue/add", methods=["POST"])
+def upload_queue_add():
+    relative = request.form.get("file", "").strip()
+    title = request.form.get("title", "").strip()
+    if request.form.get("rights_confirmed") != "yes" or not title:
+        flash("Confirm publishing rights and enter a title.")
+        return redirect(url_for("upload_queue_page"))
+    try:
+        media_path = (BASE_DIR / relative).resolve()
+        if not any(media_path == root.resolve() or root.resolve() in media_path.parents for root in (OUTPUT_DIR, UPLOAD_DIR)):
+            raise ValueError("Choose a local file inside outputs/ or uploads/.")
+        if not media_path.is_file() or media_path.suffix.lower() not in ALLOWED_EXTENSIONS:
+            raise ValueError("The selected video file is missing or unsupported.")
+        tags = [tag.strip()[:30] for tag in request.form.get("tags", "").split(",") if tag.strip()][:30]
+        item = {
+            "id": uuid.uuid4().hex,
+            "file": media_path.relative_to(BASE_DIR).as_posix(),
+            "title": title[:100],
+            "description": request.form.get("description", "")[:5000],
+            "tags": tags,
+            "categoryId": "24",
+            "privacyStatus": "private",
+            "approved": False,
+            "rights_confirmed": True,
+            "publish_approved": False,
+            "status": "pending",
+        }
+        items = read_upload_queue()
+        items.append(item)
+        write_upload_queue(items)
+        flash("Added as an unapproved private draft. Tap Approve private upload when ready.")
+    except (OSError, ValueError) as exc:
+        flash("Could not add video: " + str(exc)[:250])
+    return redirect(url_for("upload_queue_page"))
+
+
+@app.route("/upload-queue/approve", methods=["POST"])
+def upload_queue_approve():
+    item_id = request.form.get("id", "").strip()
+    items = read_upload_queue()
+    for item in items:
+        if item.get("id") == item_id and item.get("status", "pending") == "pending":
+            if item.get("rights_confirmed") is not True:
+                flash("Rights confirmation is missing.")
+                return redirect(url_for("upload_queue_page"))
+            item["approved"] = True
+            item["privacyStatus"] = "private"
+            write_upload_queue(items)
+            flash("Approved for private upload. The worker will upload it when running.")
+            return redirect(url_for("upload_queue_page"))
+    flash("Pending upload item not found.")
+    return redirect(url_for("upload_queue_page"))
+
+
+@app.route("/upload-worker/start", methods=["POST"])
+def upload_worker_start():
+    if upload_worker_status()["running"]:
+        flash("Uploader is already running.")
+        return redirect(url_for("upload_queue_page"))
+    if not TOKEN_FILE.is_file():
+        flash("Connect YouTube first and approve the upload permission.")
+        return redirect(url_for("upload_queue_page"))
+    UPLOAD_WORKER_PID.parent.mkdir(parents=True, exist_ok=True)
+    handle = UPLOAD_WORKER_LOG.open("a", encoding="utf-8")
+    try:
+        process = subprocess.Popen(
+            [sys.executable, str(BASE_DIR / "viral_voltage_uploader.py"), "--interval", "300"],
+            cwd=str(BASE_DIR), stdin=subprocess.DEVNULL, stdout=handle,
+            stderr=subprocess.STDOUT, start_new_session=True, close_fds=True,
+        )
+        UPLOAD_WORKER_PID.write_text(str(process.pid), encoding="utf-8")
+        flash("Uploader started. It will only publish items you separately approve.")
+    except Exception as exc:
+        flash("Could not start uploader: " + str(exc)[:250])
+    finally:
+        handle.close()
+    return redirect(url_for("upload_queue_page"))
+
+
+@app.route("/upload-worker/stop", methods=["POST"])
+def upload_worker_stop():
+    status = upload_worker_status()
+    if status["running"]:
+        try:
+            import signal
+            os.kill(status["pid"], signal.SIGTERM)
+            flash("Stop signal sent to uploader.")
+        except OSError as exc:
+            flash("Could not stop uploader: " + str(exc))
+    else:
+        flash("Uploader is not running.")
+    return redirect(url_for("upload_queue_page"))
 
 
 if __name__ == "__main__":
