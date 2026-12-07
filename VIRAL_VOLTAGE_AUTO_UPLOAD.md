@@ -126,3 +126,27 @@ python -m unittest discover -s tests -p "test_viral_voltage_uploader.py" -v
 
 GitHub Actions runs these tests alongside the Windows worker safety tests on
 Python 3.11 and 3.14.
+
+
+## Clip Approval Studio
+
+Open **Viral Voltage clip approval studio** from the local dashboard. It lists
+rendered video files found directly inside `outputs/` and provides an in-browser
+preview. Only local files are considered; public Shorts discovery results are
+never imported as media.
+
+For each clip, provide a permission record reference and confirm that you own
+the clip or have documented permission to publish it. Use `owner-created` for
+your own original footage. The clip enters a separate review queue as
+`pending_review`.
+
+After previewing, approve or reject the clip. Approval here is editorial review,
+not upload approval. For an approved clip, edit its title, description, and
+tags, then choose **Add to private upload drafts**. The app creates a private,
+unapproved upload-queue item. You must separately approve that item in the
+Upload Control Center before the uploader can process it.
+
+Metadata suggestions are currently deterministic filename-based defaults,
+not AI-generated descriptions or virality predictions. The clip pipeline does
+not download media, publish automatically, or grant rights to third-party
+content.
