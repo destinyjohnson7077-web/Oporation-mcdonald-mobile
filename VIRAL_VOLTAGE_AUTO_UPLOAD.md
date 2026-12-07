@@ -12,6 +12,31 @@ uploads. It does not scrape or download third-party videos.
 - Public uploads additionally require `publish_approved: true`.
 - Media paths must be inside `outputs/` or `uploads/`.
 - Tokens, client secrets, media, and queue state stay local and are ignored by Git.
+- The worker takes an exclusive local lock so two uploader processes cannot
+  process the same queue concurrently.
+
+## Reliability and recovery
+
+- Queue and state JSON files are replaced atomically.
+- Resumable chunk requests retry transient transport errors and HTTP 408, 429,
+  500, 502, 503, and 504 responses, with exponential backoff capped at 60
+  seconds and support for a server `Retry-After` header.
+- Retries continue the **same resumable request/session**. The worker does not
+  start a second upload just because a chunk request timed out.
+- Successful YouTube video IDs and upload timestamps are saved in both the
+  queue item and local state file. Uploaded items are not selected again.
+- A non-transient failure is marked `failed`.
+- If transient retries are exhausted, the item is marked `needs_review`. The
+  server may have accepted the upload even if the client did not receive its
+  final response.
+- If Termux stops while an item is `uploading`, the next run changes it to
+  `needs_review` rather than automatically uploading it again. Check YouTube
+  Studio before any manual retry. This conservative rule prevents duplicate
+  public videos after an ambiguous network failure or process crash.
+
+The uploader deliberately does **not** auto-retry an ambiguous completed upload
+in a new session: YouTube's resumable upload response can be lost after the
+server has accepted the video. Check YouTube Studio first.
 
 ## 1. Create the Viral Voltage channel
 
@@ -30,9 +55,15 @@ third-party connections and connect again. Never put OAuth files in GitHub.
 
 ## 3. Queue a local video in the dashboard
 
-Open **Viral Voltage upload queue** from the main dashboard. Choose a file already inside `outputs/` or `uploads/`, enter its title and optional description/tags, and confirm that you own it or have documented permission to publish it. The item is added as an **unapproved private draft**. Tap **Approve private upload** only when you are ready. This approval is separate from approving a public discovery candidate.
+Open **Viral Voltage upload queue** from the main dashboard. Choose a file
+already inside `outputs/` or `uploads/`, enter its title and optional
+description/tags, and confirm that you own it or have documented permission to
+publish it. The item is added as an **unapproved private draft**. Tap
+**Approve private upload** only when you are ready. This approval is separate
+from approving a public discovery candidate.
 
-The local queue is stored in ignored `data/upload_queue.json`. The discovery queue is never copied into it.
+The local queue is stored in ignored `data/upload_queue.json`. The discovery
+queue is never copied into it.
 
 ## 4. Test one upload privately
 
@@ -62,6 +93,18 @@ pkill -f viral_voltage_uploader.py
 termux-wake-unlock
 ```
 
-A phone-based worker runs only while Android/Termux permits it; battery
-optimization, reboots, and force-stopping Termux can pause it. We should test a
-single private upload before enabling unattended operation.
+The phone-based worker runs only while Android/Termux permits it; battery
+optimization, reboots, and force-stopping Termux can pause it. Test one private
+upload before enabling unattended operation.
+
+## 6. Automated reliability tests
+
+Run the uploader's network retry, backoff, lock, interrupted-upload, and
+duplicate-prevention tests:
+
+```bash
+python -m unittest discover -s tests -p "test_viral_voltage_uploader.py" -v
+```
+
+GitHub Actions runs these tests alongside the Windows worker safety tests on
+Python 3.11 and 3.14.
