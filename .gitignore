@@ -39,3 +39,12 @@ uploads/
 outputs/
 jobs/
 downloads/
+
+# Local Shorts monitor and publishing runtime state
+data/shorts_monitor.pid
+data/shorts_monitor.lock
+data/shorts_monitor.log
+data/upload_queue.json
+data/upload_state.json
+data/viral_voltage_upload.log
+data/uploader_worker.out
