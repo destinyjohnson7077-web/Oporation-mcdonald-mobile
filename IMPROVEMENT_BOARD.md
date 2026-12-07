@@ -24,6 +24,15 @@ This board is the source of truth for the mobile edition roadmap. Changes are im
 - [x] Add uploader reliability tests and run them in GitHub Actions on Python 3.11 and 3.14.
 - [x] Document manual YouTube Studio verification for uncertain upload outcomes.
 
+## Completed upload control center — 2026-12-07
+
+- [x] Add dashboard status counts for pending, uploading, uploaded, failed, and needs-review items.
+- [x] Show attempt count, last attempt, upload timestamp, error details, and YouTube video link.
+- [x] Add manual retry for definite failures while preserving rights, approval, and privacy fields.
+- [x] Require explicit YouTube Studio verification before retrying an ambiguous upload.
+- [x] Preserve retry compatibility for legacy queue items marked `error`.
+- [x] Add route tests for status display, retry gates, rights checks, and duplicate-safe history.
+
 ## Next implementation queue
 
 ### P0 — Verify and harden
