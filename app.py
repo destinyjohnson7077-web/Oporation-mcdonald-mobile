@@ -49,8 +49,17 @@ app.secret_key = load_or_create_secret_key(
 )
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024 * 1024
 
-jobs = {}
-jobs_lock = threading.Lock()
+JOBS_STATE_FILE = BASE_DIR / "data" / "production_jobs.json"
+from intelligence.production_jobs import load_jobs, recover_jobs, upsert_job
+jobs = recover_jobs(JOBS_STATE_FILE)
+jobs_lock = threading.RLock()
+production_worker_lock = threading.Lock()
+
+def persist_job(job):
+    saved = upsert_job(JOBS_STATE_FILE, dict(job))
+    with jobs_lock:
+        jobs[str(job["id"])] = saved
+    return saved
 ALLOWED_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
 pool_lock = threading.Lock()
 
@@ -191,7 +200,11 @@ def run_clip_job(job_id, source_path, clip_seconds, clip_count, permission_recor
     def update(**values):
         with jobs_lock:
             jobs[job_id].update(values)
+            snapshot = dict(jobs[job_id])
+        persist_job(snapshot)
 
+    production_worker_lock.acquire()
+    update(status="processing", started_at=datetime.now().isoformat())
     try:
         from intelligence.clip_production import produce_clips
         from intelligence.clip_review_queue import add_candidate
@@ -223,6 +236,8 @@ def run_clip_job(job_id, source_path, clip_seconds, clip_count, permission_recor
         )
     except Exception as exc:
         update(status="error", error=str(exc), finished_at=datetime.now().isoformat())
+    finally:
+        production_worker_lock.release()
 
 
 PAGE = """
@@ -640,14 +655,17 @@ def upload():
     job_id = uuid.uuid4().hex[:10]
     source = UPLOAD_DIR / f"{job_id}_{safe_name(video.filename)}"
     video.save(source)
-    job = {"id": job_id, "filename": video.filename, "status": "queued",
-           "progress": 0, "clips": [], "created_at": datetime.now().isoformat()}
-    with jobs_lock:
-        jobs[job_id] = job
     permission_record_id = "user-upload-confirmation-" + job_id
+    job = {"id": job_id, "filename": video.filename, "source_path": str(source),
+           "clip_seconds": max(10, min(int(request.form.get("clip_seconds", 30)), 180)),
+           "clip_count": max(1, min(int(request.form.get("clip_count", 5)), 10)),
+           "permission_record_id": permission_record_id, "rights_confirmed": True,
+           "status": "queued", "progress": 0, "clips": [],
+           "created_at": datetime.now().isoformat()}
+    persist_job(job)
     thread = threading.Thread(target=run_clip_job,
-                              args=(job_id, source, request.form.get("clip_seconds", 30),
-                                    request.form.get("clip_count", 5), permission_record_id), daemon=True)
+                              args=(job_id, source, job["clip_seconds"],
+                                    job["clip_count"], permission_record_id), daemon=True)
     thread.start()
     flash("Video uploaded. Ranked highlight analysis and rendering started; completed clips will enter Clip Approval Studio.")
     return redirect(url_for("index"))
