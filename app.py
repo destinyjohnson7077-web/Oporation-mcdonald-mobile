@@ -1036,7 +1036,7 @@ def upload_queue_page():
     {% if item.youtube_video_id %}<p><a href="https://youtu.be/{{item.youtube_video_id}}" target="_blank" rel="noopener">Open uploaded video</a></p>{% endif %}
     {% if item.status == "pending" and not item.approved %}<form method="post" action="/upload-queue/approve"><input type="hidden" name="id" value="{{item.id}}"><button>Approve private upload</button></form>{% endif %}
     {% if item.error %}<p><small>Details: {{item.error}}</small></p>{% endif %}
-    {% if item.status == "failed" and item.approved and item.rights_confirmed %}
+    {% if item.status in ("failed", "error") and item.approved and item.rights_confirmed %}
     <form method="post" action="/upload-queue/retry"><input type="hidden" name="id" value="{{item.id}}"><button class="secondary">Retry failed upload</button></form>
     {% elif item.status == "needs_review" and item.approved and item.rights_confirmed %}
     <form method="post" action="/upload-queue/retry">
@@ -1049,6 +1049,7 @@ def upload_queue_page():
     """
     counts = {key: sum(1 for item in items if item.get("status", "pending") == key)
               for key in ("pending", "uploading", "uploaded", "failed", "needs_review")}
+    counts["failed"] += sum(1 for item in items if item.get("status") == "error")
     return render_template_string(page, items=items, media=media, status=status, counts=counts)
 
 
@@ -1119,7 +1120,7 @@ def upload_queue_retry():
             flash("Retry blocked: the item must retain its approval and rights confirmation.")
             return redirect(url_for("upload_queue_page"))
         current = item.get("status", "pending")
-        if current == "failed":
+        if current in ("failed", "error"):
             pass
         elif current == "needs_review" and confirmed_not_uploaded:
             item["manual_retry_confirmed_at"] = datetime.now().isoformat()
