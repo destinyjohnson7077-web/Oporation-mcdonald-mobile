@@ -64,7 +64,8 @@ def get_client():
         TOKEN_FILE.write_text(creds.to_json(), encoding="utf-8")
     if not creds.valid:
         raise RuntimeError("Google credentials are invalid; reconnect YouTube in the dashboard.")
-    granted = set(creds.scopes or [])
+    # Use scopes actually granted by Google, not merely the scopes requested locally.
+    granted = set(getattr(creds, "granted_scopes", None) or [])
     if "https://www.googleapis.com/auth/youtube.upload" not in granted:
         raise RuntimeError("Upload permission is missing. Reconnect YouTube and approve the upload permission.")
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
