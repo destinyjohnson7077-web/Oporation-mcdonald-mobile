@@ -1,18 +1,22 @@
-name: Worker safety tests
+name: Worker and uploader safety tests
 
 on:
   push:
     paths:
       - "workers/**"
+      - "viral_voltage_uploader.py"
+      - "tests/test_viral_voltage_uploader.py"
       - ".github/workflows/worker-safety.yml"
   pull_request:
     paths:
       - "workers/**"
+      - "viral_voltage_uploader.py"
+      - "tests/test_viral_voltage_uploader.py"
       - ".github/workflows/worker-safety.yml"
   workflow_dispatch:
 
 jobs:
-  worker-tests:
+  safety-tests:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -22,7 +26,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Run worker safety tests
+      - name: Run Windows worker safety tests
         run: python -m unittest discover -s workers/tests -v
-      - name: Compile worker
-        run: python -m py_compile workers/chopify_worker.py
+      - name: Run uploader reliability tests
+        run: python -m unittest tests.test_viral_voltage_uploader -v
+      - name: Compile worker and uploader
+        run: python -m py_compile workers/chopify_worker.py viral_voltage_uploader.py
