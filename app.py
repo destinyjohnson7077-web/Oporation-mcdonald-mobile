@@ -1010,9 +1010,9 @@ def upload_queue_page():
     status = upload_worker_status()
     page = """
     <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="theme-color" content="#111018"><title>Viral Voltage · Upload Queue</title>
+    <meta name="theme-color" content="#111018"><title>Viral Voltage · Upload Control Center</title>
     <style>:root{color-scheme:dark}body{margin:0;background:#111018;color:#f4f0f8;font:14px system-ui}main{max-width:800px;margin:auto;padding:18px}.card{background:#1c1924;border:1px solid #393044;border-radius:14px;padding:16px;margin:12px 0}p,small{color:#b9afc5}a{color:#e0c5f6}input,select,textarea,button{font:inherit;border-radius:9px;padding:10px;border:1px solid #51465e;background:#100e16;color:white;width:100%;margin:5px 0 10px}button{background:#b78ad8;color:#170f20;border:0;font-weight:700;cursor:pointer}.secondary{background:#393044;color:white}.item{border-bottom:1px solid #393044;padding:12px 0}</style></head>
-    <body><main><p><a href="/">← Dashboard</a></p><h1>Viral Voltage · Local upload queue</h1>
+    <body><main><p><a href="/">← Dashboard</a></p><h1>Viral Voltage · Upload Control Center</h1>
     <section class="card"><b>Uploader: {{ "Running" if status.running else "Stopped" }}</b>
     <p>The worker checks every five minutes. Each item must be added with rights confirmation and then separately approved. Uploads default to private. Nothing in the public discovery queue is copied here.</p>
     {% if status.running %}<form method="post" action="/upload-worker/stop"><button class="secondary">Stop uploader</button></form>{% else %}<form method="post" action="/upload-worker/start"><button>Start uploader</button></form>{% endif %}
@@ -1025,15 +1025,31 @@ def upload_queue_page():
     <label>Tags (comma separated)</label><input name="tags" placeholder="shorts, viral, entertainment">
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="rights_confirmed" value="yes" required style="width:auto"> I own this video or have documented permission to publish it.</label>
     <button>Add as unapproved private draft</button></form>{% else %}<p>No local videos found. Create clips or upload authorized media from the main dashboard first.</p>{% endif %}
-    </section><section class="card"><h2>{{items|length}} queued uploads</h2>
-    {% for item in items %}<div class="item"><b>{{item.title}}</b><p><small>{{item.file}} · {{item.status}} · {{item.privacyStatus}}</small></p>
+    </section><section class="card"><h2>Upload status overview</h2>
+    <p><b>{{counts.pending}}</b> pending · <b>{{counts.uploading}}</b> uploading · <b>{{counts.uploaded}}</b> uploaded · <b>{{counts.failed}}</b> failed · <b>{{counts.needs_review}}</b> need review</p>
+    <p><small>Uncertain uploads are never retried automatically. Check YouTube Studio before confirming that an item is safe to retry.</small></p>
+    </section>
+    <section class="card"><h2>{{items|length}} upload records</h2>
+    {% for item in items %}<div class="item"><b>{{item.title}}</b><p><small>{{item.file}} · <b>{{item.status|replace('_',' ')|title}}</b> · {{item.privacyStatus}} · Attempts: {{item.attempt_count|default(0)}}</small></p>
+    {% if item.last_attempt_at %}<p><small>Last attempt: {{item.last_attempt_at}}</small></p>{% endif %}
+    {% if item.uploaded_at %}<p><small>Uploaded: {{item.uploaded_at}}</small></p>{% endif %}
     {% if item.youtube_video_id %}<p><a href="https://youtu.be/{{item.youtube_video_id}}" target="_blank" rel="noopener">Open uploaded video</a></p>{% endif %}
     {% if item.status == "pending" and not item.approved %}<form method="post" action="/upload-queue/approve"><input type="hidden" name="id" value="{{item.id}}"><button>Approve private upload</button></form>{% endif %}
-    {% if item.error %}<p><small>Upload error: {{item.error}}</small></p>{% endif %}
+    {% if item.error %}<p><small>Details: {{item.error}}</small></p>{% endif %}
+    {% if item.status == "failed" and item.approved and item.rights_confirmed %}
+    <form method="post" action="/upload-queue/retry"><input type="hidden" name="id" value="{{item.id}}"><button class="secondary">Retry failed upload</button></form>
+    {% elif item.status == "needs_review" and item.approved and item.rights_confirmed %}
+    <form method="post" action="/upload-queue/retry">
+    <input type="hidden" name="id" value="{{item.id}}">
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="confirmed_not_uploaded" value="yes" required style="width:auto"> I checked YouTube Studio and confirmed this video was not uploaded.</label>
+    <button class="secondary">Confirm and retry upload</button></form>
+    {% endif %}
     </div>{% else %}<p>No upload items yet.</p>{% endfor %}
     </section></main></body></html>
     """
-    return render_template_string(page, items=items, media=media, status=status)
+    counts = {key: sum(1 for item in items if item.get("status", "pending") == key)
+              for key in ("pending", "uploading", "uploaded", "failed", "needs_review")}
+    return render_template_string(page, items=items, media=media, status=status, counts=counts)
 
 
 @app.route("/upload-queue/add", methods=["POST"])
@@ -1087,6 +1103,50 @@ def upload_queue_approve():
             flash("Approved for private upload. The worker will upload it when running.")
             return redirect(url_for("upload_queue_page"))
     flash("Pending upload item not found.")
+    return redirect(url_for("upload_queue_page"))
+
+
+@app.route("/upload-queue/retry", methods=["POST"])
+def upload_queue_retry():
+    """Requeue a definite failure, or a reviewed ambiguous upload, without relaxing rights gates."""
+    item_id = request.form.get("id", "").strip()
+    confirmed_not_uploaded = request.form.get("confirmed_not_uploaded") == "yes"
+    items = read_upload_queue()
+    for item in items:
+        if not isinstance(item, dict) or item.get("id") != item_id:
+            continue
+        if item.get("approved") is not True or item.get("rights_confirmed") is not True:
+            flash("Retry blocked: the item must retain its approval and rights confirmation.")
+            return redirect(url_for("upload_queue_page"))
+        current = item.get("status", "pending")
+        if current == "failed":
+            pass
+        elif current == "needs_review" and confirmed_not_uploaded:
+            item["manual_retry_confirmed_at"] = datetime.now().isoformat()
+        elif current == "needs_review":
+            flash("Retry blocked: check YouTube Studio and confirm the video was not uploaded.")
+            return redirect(url_for("upload_queue_page"))
+        else:
+            flash("Only failed or manually verified uploads can be retried.")
+            return redirect(url_for("upload_queue_page"))
+        item["status"] = "pending"
+        item.pop("error", None)
+        item["retry_queued_at"] = datetime.now().isoformat()
+        write_upload_queue(items)
+        # The worker's state file is a local cache; clear only this item's failed/review marker.
+        state_path = BASE_DIR / "data" / "upload_state.json"
+        try:
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            if isinstance(state, dict):
+                state.pop(item_id, None)
+                temp = state_path.with_name(state_path.name + ".tmp")
+                temp.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
+                temp.replace(state_path)
+        except (OSError, ValueError, TypeError):
+            pass
+        flash("Upload returned to the pending queue. It will remain private unless a separate public-publishing approval exists.")
+        return redirect(url_for("upload_queue_page"))
+    flash("Upload record not found.")
     return redirect(url_for("upload_queue_page"))
 
 
