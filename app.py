@@ -249,10 +249,10 @@ small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overfl
 <small>The key is verified before saving and stored in the ignored config/youtube_api_key file, never in GitHub.</small>
 </section>
 <section class="card"><h2>YouTube account</h2>
-<p class="muted">{% if connected %}Your Google YouTube account is connected with read-only channel access. Analytics access is requested separately during sign-in.{% else %}Connect your YouTube account to read channel information and your own performance analytics.{% endif %}</p>
+<p class="muted">{% if connected %}Your Google YouTube account is connected. The app requests read access, Analytics access, and upload permission; uploads still require a separate local queue item with rights confirmation.{% else %}Connect your YouTube account for channel access, Analytics, and the separate manually approved upload workflow.{% endif %}</p>
 <div style="margin-top:12px"><a class="button" href="{{url_for('connect_youtube')}}"> {{'Reconnect account / approve analytics' if connected else 'Connect YouTube'}} </a>
 {% if connected %} <a class="button secondary" href="{{url_for('analytics_dashboard')}}">Open Channel Intelligence</a> <a class="button secondary" href="{{url_for('disconnect_youtube')}}">Disconnect</a>{% endif %}</div>
-<small>Requested permissions are read-only. The app cannot upload, edit, or delete channel videos.</small>
+<small>The app can upload only local media through the separate uploader after explicit approval and rights confirmation. It does not edit or delete existing channel videos.</small>
 </section>
 <section class="card"><h2>Find videos</h2><form method="post" action="{{url_for('search')}}">
 <input name="query" placeholder="Search YouTube topics or creators" required value="{{query}}">
