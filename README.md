@@ -176,4 +176,4 @@ The dashboard's **Shorts monitor controls** page starts or stops a local Termux 
 
 ## Viral Voltage publishing
 
-The separate `viral_voltage_uploader.py` worker uploads only local files inside `outputs/` or `uploads/`. Each queue item must have `approved: true` and `rights_confirmed: true`; public visibility additionally requires `publish_approved: true`. Uploads default to private. See `VIRAL_VOLTAGE_AUTO_UPLOAD.md` for setup. The discovery review queue is not connected to the uploader: approving a public video candidate does not download it, transfer rights, or add it to the publishing queue.
+The **Viral Voltage upload queue** dashboard lets you select local files inside `outputs/` or `uploads/`, confirm rights, and separately approve a private upload. The `viral_voltage_uploader.py` worker checks every five minutes. Public visibility additionally requires a separate `publish_approved: true` flag; uploads default to private. See `VIRAL_VOLTAGE_AUTO_UPLOAD.md` for setup. The discovery review queue is not connected to the uploader: approving a public video candidate does not download it, transfer rights, or add it to the publishing queue.
