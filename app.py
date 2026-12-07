@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -863,7 +864,7 @@ def shorts_monitor_start():
     log_handle = SHORTS_MONITOR_LOG.open("a", encoding="utf-8")
     try:
         process = subprocess.Popen(
-            [os.sys.executable, str(BASE_DIR / "shorts_monitor.py"), "--interval-hours", "12"],
+            [sys.executable, str(BASE_DIR / "shorts_monitor.py"), "--interval-hours", "12"],
             cwd=str(BASE_DIR), stdin=subprocess.DEVNULL, stdout=log_handle,
             stderr=subprocess.STDOUT, start_new_session=True, close_fds=True,
         )
