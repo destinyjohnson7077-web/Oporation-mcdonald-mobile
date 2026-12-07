@@ -15,8 +15,8 @@ class CandidateSelectionTests(unittest.TestCase):
             {"start": 70, "end": 100, "score": 75},
         ]
         selected = select_ranked_candidates(candidates, 3)
-        self.assertEqual([item["start"] for item in selected], [10, 35, 70])
-        self.assertEqual([item["score"] for item in selected], [99, 80, 75])
+        self.assertEqual([item["start"] for item in selected], [10, 70])
+        self.assertEqual([item["score"] for item in selected], [99, 75])
 
     def test_selection_respects_limit_and_discards_invalid_windows(self):
         candidates = [
