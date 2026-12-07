@@ -1,6 +1,6 @@
 # Operation McDonald Mobile — Improvement Board
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 This board is the source of truth for the mobile edition roadmap. Changes are implemented directly in this GitHub repository. Local datasets, API keys, OAuth tokens, source videos, and rendered clips remain on the user's device and are not committed.
 
@@ -12,6 +12,17 @@ This board is the source of truth for the mobile edition roadmap. Changes are im
 - [x] Add median trend ratings to topic summaries.
 - [x] Show trend rating, review priority, and topic rank on the Scout Intelligence dashboard.
 - [x] Add regression tests for trend-rating bounds, ranks, review labels, and topic summaries.
+
+## Completed reliability work — 2026-12-07
+
+- [x] Add exclusive uploader process locking to prevent concurrent workers from processing the same queue.
+- [x] Atomically persist upload queue and state JSON.
+- [x] Retry transient resumable-upload chunk failures on the same upload session with exponential backoff and Retry-After support.
+- [x] Persist upload attempts, timestamps, successful YouTube IDs, and final states.
+- [x] Prevent already-uploaded queue items from being selected again.
+- [x] Quarantine interrupted or ambiguous uploads as `needs_review` rather than risking a duplicate upload.
+- [x] Add uploader reliability tests and run them in GitHub Actions on Python 3.11 and 3.14.
+- [x] Document manual YouTube Studio verification for uncertain upload outcomes.
 
 ## Next implementation queue
 
@@ -43,7 +54,8 @@ This board is the source of truth for the mobile edition roadmap. Changes are im
 
 ### P4 — Operations and monetization readiness
 - [ ] Add an exportable pre-publish checklist for rights, originality, music, privacy, advertiser suitability, captions, and human approval.
-- [ ] Add job retry, cancellation, and persistent status recovery.
+- [ ] Add dashboard controls for safely retrying failed uploads after explicit YouTube Studio verification.
+- [ ] Add job cancellation and persistent recovery for media-processing jobs.
 - [ ] Add performance summaries by category and content format.
 - [ ] Never auto-publish or treat a public discovery result as permission to use footage.
 
@@ -60,7 +72,6 @@ This board is the source of truth for the mobile edition roadmap. Changes are im
 Scout Brain currently uses view velocity (35%), engagement rate (25%), observed growth acceleration (25%), and snapshot confidence/freshness (15%). A single snapshot cannot establish observed acceleration and is labeled as needing more data. Topic comparisons are provisional and should not be treated as causal.
 
 The local clip analyzer uses FFmpeg silence and scene-change signals. It does not understand speech, jokes, story context, or emotional payoff. Human review remains required.
-
 
 ## 2026-12-06 — Million-view Shorts discovery
 
