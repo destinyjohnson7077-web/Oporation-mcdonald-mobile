@@ -187,36 +187,40 @@ def video_duration_seconds(path):
     return float(result.stdout.strip())
 
 
-def run_clip_job(job_id, source_path, clip_seconds, clip_count):
+def run_clip_job(job_id, source_path, clip_seconds, clip_count, permission_record_id):
     def update(**values):
         with jobs_lock:
             jobs[job_id].update(values)
 
     try:
-        if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
-            raise RuntimeError("FFmpeg and ffprobe must be installed in Termux (pkg install ffmpeg).")
-        duration = video_duration_seconds(source_path)
-        if duration <= 0:
-            raise RuntimeError("Could not read the source video's duration.")
-        clip_seconds = max(10, min(int(clip_seconds), 180))
-        clip_count = max(1, min(int(clip_count), 10))
-        possible = max(1, int(duration // clip_seconds))
-        clip_count = min(clip_count, possible)
-        made = []
-        for index in range(clip_count):
-            start = max(0, (duration - clip_seconds) * index / max(1, clip_count - 1))
-            output = OUTPUT_DIR / f"{job_id}_clip_{index + 1:02d}.mp4"
-            command = [
-                "ffmpeg", "-y", "-ss", str(start), "-i", str(source_path),
-                "-t", str(min(clip_seconds, duration - start)),
-                "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920",
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-                "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(output)
-            ]
-            subprocess.run(command, capture_output=True, text=True, check=True)
-            made.append(output.name)
-            update(progress=int((index + 1) / clip_count * 100), clips=made[:])
-        update(status="complete", progress=100, finished_at=datetime.now().isoformat())
+        from intelligence.clip_production import produce_clips
+        from intelligence.clip_review_queue import add_candidate
+        def progress(percent, clip_names):
+            update(progress=percent, clips=clip_names[:])
+        results = produce_clips(
+            source_path, OUTPUT_DIR,
+            clip_seconds=max(10, min(int(clip_seconds), 180)),
+            clip_count=max(1, min(int(clip_count), 10)),
+            progress_callback=progress,
+            filename_prefix=job_id,
+        )
+        submitted = []
+        for result in results:
+            ok, message = add_candidate(
+                CLIP_REVIEW_QUEUE_FILE, OUTPUT_DIR, result["filename"],
+                permission_record_id, True,
+            )
+            if ok:
+                submitted.append(result["filename"])
+            else:
+                update(review_queue_warnings=[message])
+        update(
+            status="complete", progress=100,
+            clips=[item["filename"] for item in results],
+            review_submitted=submitted,
+            clip_results=results,
+            finished_at=datetime.now().isoformat(),
+        )
     except Exception as exc:
         update(status="error", error=str(exc), finished_at=datetime.now().isoformat())
 
@@ -640,11 +644,12 @@ def upload():
            "progress": 0, "clips": [], "created_at": datetime.now().isoformat()}
     with jobs_lock:
         jobs[job_id] = job
+    permission_record_id = "user-upload-confirmation-" + job_id
     thread = threading.Thread(target=run_clip_job,
                               args=(job_id, source, request.form.get("clip_seconds", 30),
-                                    request.form.get("clip_count", 5)), daemon=True)
+                                    request.form.get("clip_count", 5), permission_record_id), daemon=True)
     thread.start()
-    flash("Video uploaded. Clip processing started.")
+    flash("Video uploaded. Ranked highlight analysis and rendering started; completed clips will enter Clip Approval Studio.")
     return redirect(url_for("index"))
 
 
