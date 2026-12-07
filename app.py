@@ -237,6 +237,7 @@ small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overfl
 </style></head><body>
 <header><h1>Operation McDonald</h1><p>Mobile creator research & authorized clip production</p></header>
 <main><p style="margin:0 0 12px"><a class="button secondary" href="/scout-status">Open Scout Video Status</a> <a class="button secondary" href="/scout-intelligence">Open Scout Intelligence</a></p>
+<p style="margin:0 0 12px"><a class="button" href="/shorts-queue">Open 1M+ Shorts Approval Queue</a></p>
 {% with messages = get_flashed_messages() %}{% for message in messages %}<div class="card">{{message}}</div>{% endfor %}{% endwith %}
 <section class="card"><h2>YouTube API key</h2>
 <p class="muted">{% if api_key_configured %}A key is saved locally on this device. The key itself is never displayed.{% else %}No API key is configured on this device yet. Add the existing key from Google Cloud here.{% endif %}</p>
@@ -810,6 +811,86 @@ def scout_status():
     </section></main></body></html>
     """
     return render_template_string(page, profile=profile, videos=videos)
+
+
+
+SHORTS_QUEUE_FILE = BASE_DIR / "data" / "shorts_review_queue.json"
+SHORTS_MIN_VIEWS = 1_000_000
+SHORTS_TOPICS = ("Minecraft", "Fortnite", "GTA", "viral entertainment")
+
+
+@app.route("/shorts-queue")
+def shorts_queue():
+    from intelligence.shorts_review_queue import load_queue
+    items = load_queue(SHORTS_QUEUE_FILE)
+    page = """
+    <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#111018"><title>Viral Voltage · Shorts Review Queue</title>
+    <style>
+    :root{color-scheme:dark}body{margin:0;background:#111018;color:#f4f0f8;font:14px system-ui}
+    main{max-width:900px;margin:auto;padding:18px}.card{background:#1c1924;border:1px solid #393044;border-radius:14px;padding:16px;margin:12px 0}
+    h1{font-size:22px}p,small{color:#b9afc5}a{color:#e0c5f6}button{background:#b78ad8;color:#170f20;border:0;border-radius:9px;padding:10px 13px;font-weight:700}
+    .secondary{background:#393044;color:#fff}.item{border-bottom:1px solid #393044;padding:14px 0}.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#342b40}
+    </style></head><body><main><p><a href="/">← Dashboard</a></p>
+    <h1>Viral Voltage · 1M+ Shorts Review Queue</h1>
+    <section class="card"><b>Minimum views: 1,000,000</b>
+    <p>Discover searches YouTube for short-form candidates in Minecraft, Fortnite, GTA, and viral entertainment. The YouTube API does not expose a definitive Shorts/vertical flag here, so candidates are duration-filtered (3 minutes or less) and must be checked manually.</p>
+    <form method="post" action="/shorts-discover"><button>Search for qualifying videos</button></form>
+    <p><small>Search is user-triggered to control YouTube API quota. It does not download footage or publish anything.</small></p></section>
+    <section class="card"><b>{{items|length}} saved candidates</b>
+    {% for item in items %}<div class="item"><b>{{item.title}}</b><br><small>{{item.channel}} · {{ "{:,}".format(item.views) }} views · {{item.duration}} sec · {{item.topic}}</small>
+    <p><a href="{{item.url}}" target="_blank" rel="noopener">Open original on YouTube</a> · <span class="pill">{{item.status|replace('_',' ')|title}}</span></p>
+    <p><small>Discovered: {{item.discovered_at}} · Video ID: {{item.id}}</small></p>
+    {% if item.status == "pending_approval" %}
+    <form method="post" action="/shorts-review" style="display:inline"><input type="hidden" name="video_id" value="{{item.id}}"><input type="hidden" name="decision" value="approve"><button>Approve candidate</button></form>
+    <form method="post" action="/shorts-review" style="display:inline"><input type="hidden" name="video_id" value="{{item.id}}"><input type="hidden" name="decision" value="reject"><button class="secondary">Reject</button></form>
+    {% endif %}
+    {% if item.status == "approved" %}<p><small>Approved by you for consideration. Rights are still unverified; this is not publish authorization.</small></p>{% endif %}
+    </div>{% else %}<p>No candidates yet. Run a search above.</p>{% endfor %}
+    </section><section class="card"><b>Publishing safety</b><p>Approval only marks a discovery candidate as interesting. The app does not download or reupload third-party Shorts. Only your own content or content with documented rights can proceed to a separate publishing workflow.</p></section>
+    </main></body></html>
+    """
+    return render_template_string(page, items=items)
+
+
+@app.route("/shorts-discover", methods=["POST"])
+def shorts_discover():
+    from intelligence.shorts_review_queue import add_candidates
+    found = []
+    errors = []
+    for topic in SHORTS_TOPICS:
+        videos, error = search_youtube(topic + " shorts", max_results=25)
+        if error:
+            errors.append(error)
+            continue
+        for video in videos:
+            duration = int(video.get("duration", 0) or 0)
+            views = int(video.get("views", 0) or 0)
+            if views < SHORTS_MIN_VIEWS or not (1 <= duration <= 180):
+                continue
+            candidate = dict(video)
+            candidate["topic"] = topic
+            found.append(candidate)
+    added, duplicates = add_candidates(SHORTS_QUEUE_FILE, found, SHORTS_MIN_VIEWS)
+    if errors and not found:
+        flash("Discovery could not complete: " + errors[0])
+    else:
+        flash(f"Found {len(found)} qualifying short-form candidates; added {added} new items and skipped {duplicates} duplicates.")
+    return redirect(url_for("shorts_queue"))
+
+
+@app.route("/shorts-review", methods=["POST"])
+def shorts_review():
+    from intelligence.shorts_review_queue import update_decision
+    video_id = request.form.get("video_id", "").strip()
+    decision = request.form.get("decision", "").strip()
+    if decision not in ("approve", "reject") or not video_id:
+        flash("Invalid review action.")
+    elif update_decision(SHORTS_QUEUE_FILE, video_id, decision):
+        flash("Candidate " + ("approved for consideration. Rights still need verification." if decision == "approve" else "rejected.") )
+    else:
+        flash("Candidate not found.")
+    return redirect(url_for("shorts_queue"))
 
 
 if __name__ == "__main__":
