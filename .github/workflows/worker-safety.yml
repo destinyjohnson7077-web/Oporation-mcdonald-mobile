@@ -29,6 +29,6 @@ jobs:
       - name: Run Windows worker safety tests
         run: python -m unittest discover -s workers/tests -v
       - name: Run uploader reliability tests
-        run: python -m unittest tests.test_viral_voltage_uploader -v
+        run: python -m unittest discover -s tests -p "test_viral_voltage_uploader.py" -v
       - name: Compile worker and uploader
         run: python -m py_compile workers/chopify_worker.py viral_voltage_uploader.py
