@@ -68,6 +68,12 @@ def run_job(manifest_path: Path, chopify_root: Path, projects_root: Path) -> dic
         raise ValueError("Resolved work directory escaped the projects root.")
     workdir.mkdir(parents=True, exist_ok=True)
 
+    timeout_seconds = job.get("timeout_seconds", 21600)
+    if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int):
+        raise ValueError("timeout_seconds must be an integer.")
+    if not 30 <= timeout_seconds <= 86400:
+        raise ValueError("timeout_seconds must be between 30 and 86400.")
+
     command = [
         sys.executable, str(cli), str(source),
         "--action", "prepare",
@@ -80,7 +86,7 @@ def run_job(manifest_path: Path, chopify_root: Path, projects_root: Path) -> dic
         cwd=str(root),
         capture_output=True,
         text=True,
-        timeout=int(job.get("timeout_seconds", 21600)),
+        timeout=timeout_seconds,
         check=False,
         shell=False,
         env={**os.environ, "PYTHONUNBUFFERED": "1"},
