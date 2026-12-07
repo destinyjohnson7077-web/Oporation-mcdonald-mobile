@@ -68,6 +68,14 @@ class UploadControlCenterTests(unittest.TestCase):
         self.assertEqual(item["attempt_count"], 3)
         self.assertNotIn("error", item)
 
+    def test_legacy_error_status_is_counted_and_retryable(self):
+        self.save_queue([{"id": "legacy-1", "status": "error", "approved": True,
+                          "rights_confirmed": True, "privacyStatus": "private"}])
+        page = self.client.get("/upload-queue")
+        self.assertIn(b"1 failed", page.data)
+        self.client.post("/upload-queue/retry", data={"id": "legacy-1"})
+        self.assertEqual(self.load_queue()[0]["status"], "pending")
+
     def test_uncertain_upload_requires_explicit_manual_confirmation(self):
         self.save_queue([{"id": "uncertain-1", "status": "needs_review", "approved": True,
                           "rights_confirmed": True, "privacyStatus": "private"}])
