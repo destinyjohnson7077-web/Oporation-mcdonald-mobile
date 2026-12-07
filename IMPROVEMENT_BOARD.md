@@ -60,3 +60,13 @@ This board is the source of truth for the mobile edition roadmap. Changes are im
 Scout Brain currently uses view velocity (35%), engagement rate (25%), observed growth acceleration (25%), and snapshot confidence/freshness (15%). A single snapshot cannot establish observed acceleration and is labeled as needing more data. Topic comparisons are provisional and should not be treated as causal.
 
 The local clip analyzer uses FFmpeg silence and scene-change signals. It does not understand speech, jokes, story context, or emotional payoff. Human review remains required.
+
+
+## 2026-12-06 — Million-view Shorts discovery
+
+- [x] Add user-triggered discovery across Minecraft, Fortnite, GTA, and viral entertainment.
+- [x] Enforce a 1,000,000-view minimum and 180-second maximum duration for short-form candidates.
+- [x] Persist candidates locally and deduplicate by YouTube video ID.
+- [x] Add manual approve/reject controls; approval never grants rights or publishing eligibility.
+- [ ] Verify GitHub Actions and run the full test suite before merging.
+- [ ] Consider a scheduled monitor only after measuring YouTube API quota use and adding a configurable cadence.
