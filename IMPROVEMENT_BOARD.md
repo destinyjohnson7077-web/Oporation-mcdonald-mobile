@@ -33,6 +33,16 @@ This board is the source of truth for the mobile edition roadmap. Changes are im
 - [x] Preserve retry compatibility for legacy queue items marked `error`.
 - [x] Add route tests for status display, retry gates, rights checks, and duplicate-safe history.
 
+## Completed ranked clip production — 2026-12-07
+
+- [x] Replace evenly spaced clip extraction with ranked windows from local FFmpeg silence and scene-change analysis.
+- [x] Select the highest-scoring non-overlapping candidate windows and render them as 1080×1920 H.264/AAC MP4 files.
+- [x] Preserve the full source frame with fit-and-pad framing rather than cropping off edges.
+- [x] Probe each render and require valid duration and exact 9:16 output dimensions before accepting it.
+- [x] Automatically submit completed authorized renders to Clip Approval Studio with the source upload's rights confirmation and a local permission-reference ID.
+- [x] Keep review, private upload approval, and public publishing as separate human-controlled steps.
+- [x] Add tests for candidate ranking, overlap avoidance, limits, rendering orchestration, and source validation.
+
 ## Next implementation queue
 
 ### P0 — Verify and harden
@@ -42,11 +52,11 @@ This board is the source of truth for the mobile edition roadmap. Changes are im
 - [ ] Keep all credentials, local datasets, analytics exports, uploads, and outputs excluded from Git.
 
 ### P1 — Connect intelligence to local clip selection
-- [ ] Add a local-media candidate manifest generated only from user-owned or explicitly authorized source files.
-- [ ] Rank candidate windows using silence/dead-air, scene activity, duration, and human review labels.
+- [x] Add a local-media candidate manifest generated only from user-owned or explicitly authorized source files.
+- [x] Rank candidate windows using silence/dead-air, scene activity, and duration; human review labels remain a future scoring input.
 - [ ] Keep the five strongest non-overlapping candidate windows per source as suggestions, not automatic publishing decisions.
-- [ ] Add a rights/permission status gate before a candidate can enter the render queue.
-- [ ] Show source filename, timestamps, quality components, and review status in the dashboard.
+- [x] Require the upload form's explicit ownership/permission confirmation before local analysis and rendering.
+- [ ] Show source filename, timestamps, quality components, and review status in a dedicated production-job detail view.
 
 ### P2 — Better creative intelligence
 - [ ] Add optional speech transcription for authorized local files, with timestamps and a graceful no-transcription fallback.
