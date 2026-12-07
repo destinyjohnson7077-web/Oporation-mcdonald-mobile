@@ -97,7 +97,25 @@ The phone-based worker runs only while Android/Termux permits it; battery
 optimization, reboots, and force-stopping Termux can pause it. Test one private
 upload before enabling unattended operation.
 
-## 6. Automated reliability tests
+## 6. Upload Control Center
+
+Open **Viral Voltage upload queue** from the dashboard. The page now shows
+pending, uploading, uploaded, failed, and needs-review counts, plus each item's
+attempt count, last attempt, upload timestamp, error details, and YouTube link.
+
+- A definite failed upload can be returned to pending with **Retry failed upload**.
+- Older queue items marked `error` are treated as failed for compatibility.
+- An ambiguous `needs_review` upload requires checking YouTube Studio and
+  explicitly confirming it was not uploaded before the retry control will
+  requeue it.
+- Retry does not remove the rights or approval requirements, and does not
+  change the item's privacy setting or public-publishing approval.
+- A successful upload cannot be retried from this control.
+
+The dashboard retry action only requeues the item. The uploader must be running
+(or be started separately) before another upload attempt occurs.
+
+## 7. Automated reliability tests
 
 Run the uploader's network retry, backoff, lock, interrupted-upload, and
 duplicate-prevention tests:
