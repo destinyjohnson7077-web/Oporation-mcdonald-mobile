@@ -161,3 +161,10 @@ python intelligence/dataset_discovery.py export
 You can search a specific provider with `--providers huggingface zenodo`. Each provider returns at most 100 metadata records per query. The engine does not download dataset files, bypass gated access, or declare a dataset approved for machine-learning use. A license label is only a preliminary signal: review the dataset card, terms, provenance, attribution, privacy restrictions, and intended use before importing anything. Unknown or conditional licenses require manual review.
 
 Source definitions and planned adapters are in `config/dataset_sources.json`. OpenML, Kaggle, and AWS Registry of Open Data are listed as planned sources but are not yet active adapters.
+
+
+## 1M+ short-form discovery review queue
+
+Open **1M+ Shorts Approval Queue** from the dashboard or visit `/shorts-queue`. The user-triggered discovery search checks Minecraft, Fortnite, GTA, and viral-entertainment queries, then queues candidates with at least 1,000,000 public views and a duration of 1–180 seconds. Results are deduplicated by video ID and saved locally in the ignored `data/shorts_review_queue.json` file.
+
+The YouTube Data API search response does not reliably identify vertical orientation or prove that a result is a YouTube Short. Treat these as short-form candidates and manually inspect the original link. Search is user-triggered to control API quota. Approve/reject only records your editorial review decision; approval does not grant rights, download footage, or make a video eligible for upload. Only content you own or have documented permission to use can move to a separate publishing workflow.
