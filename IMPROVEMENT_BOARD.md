@@ -90,3 +90,12 @@ The local clip analyzer uses FFmpeg silence and scene-change signals. It does no
 - [x] Add manual approve/reject controls; approval never grants rights or publishing eligibility.
 - [ ] Verify GitHub Actions and run the full test suite before merging.
 - [ ] Consider a scheduled monitor only after measuring YouTube API quota use and adding a configurable cadence.
+
+## Completed clip approval studio — 2026-12-07
+
+- [x] List rendered local clips from outputs/ and provide browser previews.
+- [x] Require a rights confirmation and permission record reference before review.
+- [x] Add guarded approve/reject editorial review states.
+- [x] Allow reviewed clips to become private, unapproved upload drafts with editable metadata.
+- [x] Preserve the separate Upload Control Center approval gate and public-publishing lock.
+- [x] Add service and dashboard tests for rights gates, transitions, preview path safety, and end-to-end draft creation.
