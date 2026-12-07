@@ -168,3 +168,12 @@ Source definitions and planned adapters are in `config/dataset_sources.json`. Op
 Open **1M+ Shorts Approval Queue** from the dashboard or visit `/shorts-queue`. The user-triggered discovery search checks Minecraft, Fortnite, GTA, and viral-entertainment queries, then queues candidates with at least 1,000,000 public views and a duration of 1–180 seconds. Results are deduplicated by video ID and saved locally in the ignored `data/shorts_review_queue.json` file.
 
 The YouTube Data API search response does not reliably identify vertical orientation or prove that a result is a YouTube Short. Treat these as short-form candidates and manually inspect the original link. Search is user-triggered to control API quota. Approve/reject only records your editorial review decision; approval does not grant rights, download footage, or make a video eligible for upload. Only content you own or have documented permission to use can move to a separate publishing workflow.
+
+
+## Scheduled 1M+ Shorts monitor
+
+The dashboard's **Shorts monitor controls** page starts or stops a local Termux monitor. It searches four topics every 12 hours, applying the 1,000,000-view and 180-second filters, then adds only new metadata records to the manual review queue. Four search calls per cycle are approximately 400 YouTube Data API quota units, plus small metadata lookup costs. The YouTube API does not prove vertical format, so manually inspect candidates. The monitor never downloads footage or publishes videos. It runs as a local background process; Android battery controls can still stop it. Keep Termux battery use unrestricted.
+
+## Viral Voltage publishing
+
+The separate `viral_voltage_uploader.py` worker uploads only local files inside `outputs/` or `uploads/`. Each queue item must have `approved: true` and `rights_confirmed: true`; public visibility additionally requires `publish_approved: true`. Uploads default to private. See `VIRAL_VOLTAGE_AUTO_UPLOAD.md` for setup. The discovery review queue is not connected to the uploader: approving a public video candidate does not download it, transfer rights, or add it to the publishing queue.
