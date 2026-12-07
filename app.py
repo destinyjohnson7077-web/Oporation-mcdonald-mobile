@@ -242,6 +242,7 @@ small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overfl
 <p style="margin:0 0 12px"><a class="button" href="/shorts-queue">Open 1M+ Shorts Approval Queue</a></p>
 <p style="margin:0 0 12px"><a class="button secondary" href="/shorts-monitor">Shorts monitor controls</a></p>
 <p style="margin:0 0 12px"><a class="button secondary" href="/upload-queue">Viral Voltage upload queue</a></p>
+<p style="margin:0 0 12px"><a class="button" href="/clip-review">Viral Voltage clip approval studio</a></p>
 {% with messages = get_flashed_messages() %}{% for message in messages %}<div class="card">{{message}}</div>{% endfor %}{% endwith %}
 <section class="card"><h2>YouTube API key</h2>
 <p class="muted">{% if api_key_configured %}A key is saved locally on this device. The key itself is never displayed.{% else %}No API key is configured on this device yet. Add the existing key from Google Cloud here.{% endif %}</p>
@@ -967,6 +968,142 @@ def shorts_review():
         flash("Candidate not found.")
     return redirect(url_for("shorts_queue"))
 
+
+
+
+CLIP_REVIEW_QUEUE_FILE = BASE_DIR / "data" / "clip_review_queue.json"
+
+
+@app.route("/clip-review")
+def clip_review_page():
+    from intelligence.clip_review_queue import list_output_media, read_queue
+    media = list_output_media(OUTPUT_DIR)
+    items = list(reversed(read_queue(CLIP_REVIEW_QUEUE_FILE)))
+    page = """
+    <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#111018"><title>Viral Voltage · Clip Approval Studio</title>
+    <style>:root{color-scheme:dark}body{margin:0;background:#111018;color:#f4f0f8;font:14px system-ui}main{max-width:850px;margin:auto;padding:18px}.card{background:#1c1924;border:1px solid #393044;border-radius:14px;padding:16px;margin:12px 0}p,small{color:#b9afc5}a{color:#e0c5f6}input,textarea,button{font:inherit;border-radius:9px;padding:10px;border:1px solid #51465e;background:#100e16;color:white;width:100%;margin:5px 0 10px}button{background:#b78ad8;color:#170f20;border:0;font-weight:700;cursor:pointer}.secondary{background:#393044;color:white}.clip{border-bottom:1px solid #393044;padding:14px 0}video{width:100%;max-height:480px;background:#000;border-radius:10px}.row{display:flex;gap:8px;flex-wrap:wrap}.row form{flex:1;min-width:140px}</style></head>
+    <body><main><p><a href="/">← Dashboard</a> · <a href="/upload-queue">Upload Control Center</a></p>
+    <h1>Viral Voltage · Clip Approval Studio</h1>
+    <section class="card"><b>Review workflow</b><p>Only local clips in outputs/ appear here. Confirm ownership or documented permission and provide a permission record reference before adding a clip. Approval here is not YouTube upload approval.</p></section>
+    <section class="card"><h2>New clips ready for review</h2>
+    {% if media %}{% for file in media %}<div class="clip"><b>{{file}}</b>
+    <video controls preload="metadata" src="{{url_for('clip_review_media', filename=file)}}"></video>
+    <form method="post" action="/clip-review/add">
+    <input type="hidden" name="filename" value="{{file}}">
+    <label>Permission record reference</label><input name="permission_record_id" placeholder="owner-created or permission document ID" required>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="rights_confirmed" value="yes" required style="width:auto"> I own this clip or have documented permission to publish it.</label>
+    <button>Add to review queue</button></form></div>{% endfor %}{% else %}<p>No rendered clips found in outputs/. Generate a clip from authorized source media first.</p>{% endif %}
+    </section>
+    <section class="card"><h2>Review queue · {{items|length}} records</h2>
+    {% for item in items %}<div class="clip"><b>{{item.title}}</b><p><small>{{item.file}} · {{item.status|replace('_',' ')|title}} · Rights: {{'confirmed' if item.rights_confirmed else 'not confirmed'}} · Permission: {{item.permission_record_id}}</small></p>
+    <video controls preload="metadata" src="{{url_for('clip_review_media', filename=item.file)}}"></video>
+    {% if item.status == "pending_review" %}
+    <div class="row"><form method="post" action="/clip-review/decision"><input type="hidden" name="id" value="{{item.id}}"><input type="hidden" name="decision" value="approve"><button>Approve clip</button></form>
+    <form method="post" action="/clip-review/decision"><input type="hidden" name="id" value="{{item.id}}"><input type="hidden" name="decision" value="reject"><button class="secondary">Reject clip</button></form></div>
+    {% elif item.status == "approved" %}
+    <p><b>Suggested upload metadata</b> <small>(editable; generated from the filename, not AI analysis)</small></p>
+    <form method="post" action="/clip-review/send-to-upload">
+    <input type="hidden" name="id" value="{{item.id}}">
+    <label>Title</label><input name="title" maxlength="100" value="{{item.title}}" required>
+    <label>Description</label><textarea name="description" rows="3" maxlength="5000">{{item.description}}</textarea>
+    <label>Tags (comma separated)</label><input name="tags" value="{{item.tags|join(', ')}}">
+    <button>Add to private upload drafts</button></form>
+    <small>This creates an unapproved private draft. You must separately approve it in the Upload Control Center.</small>
+    {% elif item.status == "added_to_upload_queue" %}<p><small>Added to upload drafts on {{item.sent_to_upload_at}}. Find it in the Upload Control Center for separate approval.</small></p>
+    {% endif %}
+    </div>{% else %}<p>No clips have been submitted for review.</p>{% endfor %}
+    </section></main></body></html>
+    """
+    return render_template_string(page, media=media, items=items)
+
+
+@app.route("/clip-review/media/<path:filename>")
+def clip_review_media(filename):
+    from intelligence.clip_review_queue import ALLOWED_EXTENSIONS
+    if Path(filename).name != filename or Path(filename).suffix.lower() not in ALLOWED_EXTENSIONS:
+        return "Invalid media path", 404
+    media = OUTPUT_DIR / filename
+    if not media.is_file():
+        return "Media not found", 404
+    return send_from_directory(str(OUTPUT_DIR), filename, as_attachment=False)
+
+
+@app.route("/clip-review/add", methods=["POST"])
+def clip_review_add():
+    from intelligence.clip_review_queue import add_candidate
+    ok, message = add_candidate(
+        CLIP_REVIEW_QUEUE_FILE, OUTPUT_DIR,
+        request.form.get("filename", ""),
+        request.form.get("permission_record_id", ""),
+        request.form.get("rights_confirmed") == "yes",
+    )
+    flash(message)
+    return redirect(url_for("clip_review_page"))
+
+
+@app.route("/clip-review/decision", methods=["POST"])
+def clip_review_decision():
+    from intelligence.clip_review_queue import update_review
+    ok, result = update_review(
+        CLIP_REVIEW_QUEUE_FILE, request.form.get("id", ""),
+        request.form.get("decision", ""),
+    )
+    flash("Clip " + ("approved for upload-draft preparation." if result == "approved" else "rejected." if result == "rejected" else result))
+    return redirect(url_for("clip_review_page"))
+
+
+@app.route("/clip-review/send-to-upload", methods=["POST"])
+def clip_review_send_to_upload():
+    from intelligence.clip_review_queue import mark_added_to_upload
+    candidate_id = request.form.get("id", "").strip()
+    current = read_upload_queue()
+    review_items = __import__("intelligence.clip_review_queue", fromlist=["read_queue"]).read_queue(CLIP_REVIEW_QUEUE_FILE)
+    candidate = next((item for item in review_items if item.get("id") == candidate_id), None)
+    if not candidate or candidate.get("status") != "approved":
+        flash("Only approved clips can enter upload drafts.")
+        return redirect(url_for("clip_review_page"))
+    if candidate.get("rights_confirmed") is not True or not candidate.get("permission_record_id"):
+        flash("Rights confirmation and permission record are required.")
+        return redirect(url_for("clip_review_page"))
+    if any(item.get("clip_review_id") == candidate_id for item in current):
+        flash("This clip is already in the upload drafts.")
+        return redirect(url_for("clip_review_page"))
+    filename = candidate.get("file", "")
+    media_path = (OUTPUT_DIR / filename).resolve()
+    if media_path.parent != OUTPUT_DIR.resolve() or not media_path.is_file():
+        flash("The rendered clip is missing or its path is invalid.")
+        return redirect(url_for("clip_review_page"))
+    title = request.form.get("title", candidate.get("title", "" )).strip()[:100]
+    if not title:
+        flash("Enter a title before creating the upload draft.")
+        return redirect(url_for("clip_review_page"))
+    tags = [tag.strip()[:30] for tag in request.form.get("tags", "").split(",") if tag.strip()][:30]
+    draft = {
+        "id": uuid.uuid4().hex,
+        "clip_review_id": candidate_id,
+        "file": "outputs/" + filename,
+        "title": title,
+        "description": request.form.get("description", "")[:5000],
+        "tags": tags,
+        "categoryId": "24",
+        "privacyStatus": "private",
+        "approved": False,
+        "rights_confirmed": True,
+        "permission_record_id": candidate["permission_record_id"],
+        "publish_approved": False,
+        "status": "pending",
+    }
+    current.append(draft)
+    write_upload_queue(current)
+    ok, _, message = mark_added_to_upload(CLIP_REVIEW_QUEUE_FILE, candidate_id)
+    if not ok:
+        current = [item for item in current if item.get("clip_review_id") != candidate_id]
+        write_upload_queue(current)
+        flash(message)
+    else:
+        flash("Added as an unapproved private upload draft. Open Upload Control Center for the separate upload approval.")
+    return redirect(url_for("clip_review_page"))
 
 
 UPLOAD_QUEUE_FILE = BASE_DIR / "data" / "upload_queue.json"
