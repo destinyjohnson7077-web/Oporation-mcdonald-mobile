@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Operation McDonald Authorized Local Worker Job",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "job_id",
+    "source_path",
+    "permission_record_id",
+    "authorized"
+  ],
+  "properties": {
+    "job_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,80}$"
+    },
+    "source_path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute local media path on the Windows worker. URLs are rejected."
+    },
+    "permission_record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authorized": {
+      "const": true
+    },
+    "timeout_seconds": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 86400
+    }
+  }
+}
