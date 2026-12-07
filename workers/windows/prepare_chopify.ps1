@@ -1,12 +1,9 @@
-# Set up an isolated Chopify v1.4.0 checkout on Windows.
-# Review this script before running. It does not download or process any videos.
-$ErrorActionPreference = "Stop"
-
 param(
     [string]$InstallRoot = "$env:USERPROFILE\AI\chopify",
     [switch]$InstallDependencies
 )
 
+$ErrorActionPreference = "Stop"
 $Python = Get-Command py -ErrorAction SilentlyContinue
 if (-not $Python) {
     throw "Python launcher 'py' was not found. Install Python 3.11 x64 first."
