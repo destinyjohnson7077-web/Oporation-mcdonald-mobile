@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -9,20 +10,42 @@ from typing import Any
 
 USER_AGENT = "OperationMcDonaldMobile-Scout/1.0 (metadata research)"
 
+
+class SourceHTTPError(RuntimeError):
+    def __init__(self, status: int, message: str = "", retry_after: str | None = None):
+        self.status = int(status)
+        self.retry_after = retry_after
+        super().__init__(f"HTTP {self.status}: {message[:300]}")
+
+
 def _get_json(url: str, headers: dict[str, str] | None = None) -> Any:
     request_headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
     request_headers.update(headers or {})
     request = urllib.request.Request(url, headers=request_headers)
-    with urllib.request.urlopen(request, timeout=20) as response:
-        return json.loads(response.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            content_type = response.headers.get("Content-Type", "")
+            body = response.read().decode("utf-8")
+            if "json" not in content_type.lower():
+                raise ValueError(f"Expected JSON response, received {content_type or 'unknown content type'}")
+            return json.loads(body)
+    except urllib.error.HTTPError as exc:
+        retry_after = exc.headers.get("Retry-After") if exc.headers else None
+        detail = exc.read(300).decode("utf-8", errors="replace") if exc.fp else exc.reason
+        raise SourceHTTPError(exc.code, str(detail), retry_after) from exc
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
-def gdelt(query: str = "gaming OR entertainment", limit: int = 20) -> list[dict[str, Any]]:
+
+def gdelt(query: str = '("Minecraft" OR "Fortnite" OR "Grand Theft Auto")', limit: int = 10) -> list[dict[str, Any]]:
+    # GDELT asks clients to leave at least five seconds between DOC requests.
+    # Scout runs this connector only once per scheduled collection round.
     params = urllib.parse.urlencode({
         "query": query, "mode": "ArtList", "format": "json",
-        "maxrecords": max(1, min(int(limit), 50)), "sort": "DateDesc",
+        "maxrecords": max(1, min(int(limit), 10)), "sort": "DateDesc",
+        "timespan": "7d",
     })
     data = _get_json("https://api.gdeltproject.org/api/v2/doc/doc?" + params)
     items = []
@@ -39,9 +62,24 @@ def gdelt(query: str = "gaming OR entertainment", limit: int = 20) -> list[dict[
         })
     return items
 
+
 def bluesky(query: str = "gaming", limit: int = 25) -> list[dict[str, Any]]:
-    params = urllib.parse.urlencode({"q": query, "limit": max(1, min(int(limit), 50))})
-    data = _get_json("https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?" + params)
+    params = urllib.parse.urlencode({"q": query, "limit": max(1, min(int(limit), 50)), "sort": "latest"})
+    path = "/xrpc/app.bsky.feed.searchPosts?" + params
+    data = None
+    last_error = None
+    # Both hosts are documented Bluesky public AppView hosts. Do not bypass
+    # access controls or retry a denied request with altered endpoint casing.
+    for host in ("https://public.api.bsky.app", "https://api.bsky.app"):
+        try:
+            data = _get_json(host + path)
+            break
+        except SourceHTTPError as exc:
+            last_error = exc
+            if exc.status != 403:
+                raise
+    if data is None:
+        raise last_error or RuntimeError("Bluesky public search unavailable")
     items = []
     for row in data.get("posts", []):
         post = row.get("post", {})
@@ -60,7 +98,8 @@ def bluesky(query: str = "gaming", limit: int = 25) -> list[dict[str, Any]]:
         })
     return items
 
-def github_repositories(query: str = "video clipping machine learning", limit: int = 20) -> list[dict[str, Any]]:
+
+def github_repositories(query: str = 'shorts OR "video highlights" OR clipper', limit: int = 20) -> list[dict[str, Any]]:
     params = urllib.parse.urlencode({"q": query, "sort": "updated", "order": "desc", "per_page": max(1, min(int(limit), 30))})
     data = _get_json("https://api.github.com/search/repositories?" + params, {"Accept": "application/vnd.github+json"})
     items = []
@@ -76,6 +115,7 @@ def github_repositories(query: str = "video clipping machine learning", limit: i
             "rights_status": "repository_license_must_be_reviewed", "training_eligible": False,
         })
     return items
+
 
 def huggingface_datasets(query: str = "short video", limit: int = 20) -> list[dict[str, Any]]:
     params = urllib.parse.urlencode({"search": query, "limit": max(1, min(int(limit), 30))})
@@ -93,6 +133,7 @@ def huggingface_datasets(query: str = "short video", limit: int = 20) -> list[di
             "rights_status": "license_and_provenance_review_required", "training_eligible": False,
         })
     return items
+
 
 CONNECTORS = {
     "gdelt": lambda: gdelt(),
