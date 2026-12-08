@@ -65,7 +65,7 @@ def record_run(db: sqlite3.Connection, source_id: str, status: str,
     if status == "success":
         db.execute("""INSERT INTO source_state(source_id,last_success_at,last_error,consecutive_failures)
           VALUES(?,?,NULL,0) ON CONFLICT(source_id) DO UPDATE SET
-          last_success_at=excluded.last_success_at,last_error=NULL,consecutive_failures=0""",
+          last_success_at=excluded.last_success_at,last_error=NULL,next_allowed_at=NULL,consecutive_failures=0""",
           (source_id, now))
     else:
         db.execute("""INSERT INTO source_state(source_id,last_error,consecutive_failures)
