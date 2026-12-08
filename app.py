@@ -291,6 +291,7 @@ small{color:#b9afc5}.bar{height:7px;background:#393044;border-radius:10px;overfl
 </style></head><body>
 <header><h1>Operation McDonald</h1><p>Mobile creator research & authorized clip production</p></header>
 <main><p style="margin:0 0 12px"><a class="button secondary" href="/scout-status">Open Scout Video Status</a> <a class="button secondary" href="/scout-intelligence">Open Scout Intelligence</a></p>
+<p style="margin:0 0 12px"><a class="button secondary" href="/scout-sources">Open External Scout Sources</a></p>
 <p style="margin:0 0 12px"><a class="button" href="/shorts-queue">Open 1M+ Shorts Approval Queue</a></p>
 <p style="margin:0 0 12px"><a class="button secondary" href="/shorts-monitor">Shorts monitor controls</a></p>
 <p style="margin:0 0 12px"><a class="button secondary" href="/upload-queue">Viral Voltage upload queue</a></p>
@@ -822,6 +823,44 @@ def scout_intelligence():
     </main></body></html>
     """
     return render_template_string(page, report=report, topics=topics, candidates=candidates, own_outcomes=own_outcomes, score_calibration=score_calibration)
+
+
+@app.route("/scout-sources")
+def scout_sources():
+    """Show external-source health and topic coverage without blending unlike metrics."""
+    from intelligence.cross_source_intelligence import build_source_report
+    report = build_source_report(BASE_DIR / "data" / "scout_intelligence.sqlite3")
+    page = """
+    <!doctype html><html lang="en"><head>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#111018"><title>Scout Sources</title>
+    <style>
+    :root{color-scheme:dark}body{margin:0;background:#111018;color:#f4f0f8;font:14px system-ui}
+    main{max-width:1000px;margin:auto;padding:18px}.card{background:#1c1924;border:1px solid #393044;border-radius:14px;padding:16px;margin:12px 0}
+    h1{font-size:22px}p,small,.muted{color:#b9afc5}a{color:#e0c5f6}
+    table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px;border-bottom:1px solid #393044;vertical-align:top}
+    </style></head><body><main>
+    <p><a href="/">← Dashboard</a> · <a href="/scout-intelligence">Video intelligence</a></p>
+    <h1>Scout · External source intelligence</h1>
+    <section class="card"><b>Stored observations:</b> {{report.total_observations}}
+    <p class="muted">External discovery coverage is separate from YouTube performance scoring. These counts are not virality predictions.</p></section>
+    <section class="card"><h2>Source health and coverage</h2>
+    {% if report.sources %}<table><tr><th>Source</th><th>Records stored</th><th>Last run</th><th>Categories</th></tr>
+    {% for source in report.sources %}<tr><td>{{source.source_id}}</td><td>{{source.observation_count}}</td>
+    <td>{{source.last_run.status}}{% if source.last_run.error %}<br><small>{{source.last_run.error}}</small>{% endif %}</td>
+    <td>{{source.categories}}</td></tr>{% endfor %}</table>
+    {% else %}<p>No external-source records yet. Run the Scout source scheduler once.</p>{% endif %}
+    </section>
+    <section class="card"><h2>Topic coverage across sources</h2>
+    {% if report.topic_signals %}<table><tr><th>Topic</th><th>Matched metadata</th><th>Source coverage</th><th>By source</th></tr>
+    {% for topic in report.topic_signals %}<tr><td>{{topic.topic}}</td><td>{{topic.matched_observations}}</td>
+    <td>{{topic.source_coverage}}</td><td>{{topic.by_source}}</td></tr>{% endfor %}</table>
+    {% else %}<p>No topic matches yet. Broader source metadata may still be present.</p>{% endif %}
+    </section>
+    <section class="card"><small>Keyword-based discovery coverage only. Source metrics are not combined, and external metadata is not automatically approved for model training or media reuse.</small></section>
+    </main></body></html>
+    """
+    return render_template_string(page, report=report)
 
 
 @app.route("/scout-status")
