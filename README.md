@@ -215,3 +215,12 @@ python -m unittest discover -s tests -p 'test_scout_sources.py' -v
 ```
 
 This is an initial connector foundation, not a guarantee of 24/7 execution on Android. Android battery management may stop Termux; reliable always-on operation may require an external server.
+
+
+### Scout connector reliability
+
+- GDELT requests use a narrower seven-day gaming query and a small result limit. HTTP 429 responses are persisted as a 15-minute source cooldown; Scout does not immediately retry a rate-limited source.
+- Bluesky search uses the documented public AppView host and tries the documented alternate AppView hostname only after HTTP 403. It does not bypass access controls.
+- GitHub discovery uses a broader repository query so the API's default AND matching is less restrictive.
+- Source failures are stored in SQLite with a persistent `next_allowed_at` timestamp. HTTP 401/403 responses cool down for 24 hours; other failures use capped exponential backoff. A successful run clears the cooldown.
+- All external-source observations remain metadata-only and are not automatically eligible for model training.
