@@ -177,3 +177,41 @@ The dashboard's **Shorts monitor controls** page starts or stops a local Termux 
 ## Viral Voltage publishing
 
 The **Viral Voltage upload queue** dashboard lets you select local files inside `outputs/` or `uploads/`, confirm rights, and separately approve a private upload. The `viral_voltage_uploader.py` worker checks every five minutes. Public visibility additionally requires a separate `publish_approved: true` flag; uploads default to private. See `VIRAL_VOLTAGE_AUTO_UPLOAD.md` for setup. The discovery review queue is not connected to the uploader: approving a public video candidate does not download it, transfer rights, or add it to the publishing queue.
+
+
+## Scout multi-source intelligence expansion
+
+The first source-expansion foundation adds:
+- `intelligence/source_registry.py`: source catalog, enable/disable settings, and approval gates.
+- `intelligence/scout_database.py`: SQLite storage for source runs, normalized observations, source health, human labels, and model-version metadata.
+- `intelligence/connectors/public_sources.py`: metadata-only connectors for GDELT, Bluesky public search, GitHub repository discovery, and Hugging Face dataset discovery.
+- `intelligence/scout_scheduler.py`: restartable hourly collector with a one-shot test mode.
+- `tests/test_scout_sources.py`: tests for source approval defaults and database upserts.
+
+Run a one-time collection round:
+```bash
+cd ~/OperationMcDonaldMobile
+python -m intelligence.scout_scheduler --once
+```
+
+Start recurring hourly collection:
+```bash
+nohup python -m intelligence.scout_scheduler > data/scout_sources_console.log 2>&1 &
+```
+
+View source collection logs:
+```bash
+tail -n 40 data/scout_sources.log
+```
+
+The source scheduler is separate from the existing YouTube collector. Existing YouTube Data API and first-party YouTube Analytics integrations remain in the app. The new connectors store discovery metadata only. They do not download videos, republish social posts, or automatically add external content to model training. Dataset/model licenses and source terms must be reviewed before use.
+
+Reddit, TikTok Research API, Meta Content Library, Google Trends restricted access, and paid third-party data remain disabled. Scout does not spend money or activate restricted sources automatically. Paid-source activation requires an explicit approval process. Public metadata observations are not training labels; use human-reviewed labels and authorized first-party outcomes for model training.
+
+Validate the new code:
+```bash
+python -m compileall -q intelligence tests
+python -m unittest tests.test_scout_sources -v
+```
+
+This is an initial connector foundation, not a guarantee of 24/7 execution on Android. Android battery management may stop Termux; reliable always-on operation may require an external server.
