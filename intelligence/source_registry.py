@@ -32,8 +32,9 @@ def load_registry(path: str | Path = REGISTRY_PATH) -> dict[str, dict[str, Any]]
     registry = {key: dict(value) for key, value in DEFAULT_SOURCES.items()}
     try:
         saved = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(saved, dict):
-            for key, value in saved.items():
+        saved_sources = saved.get("sources", saved) if isinstance(saved, dict) else {}
+        if isinstance(saved_sources, dict):
+            for key, value in saved_sources.items():
                 if key in registry and isinstance(value, dict):
                     registry[key].update(value)
     except (OSError, ValueError, TypeError):
