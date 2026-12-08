@@ -14,7 +14,10 @@ class ScoutDashboardRouteTests(unittest.TestCase):
         self.client = app.test_client()
 
     def test_scout_intelligence_page_renders_without_report(self):
-        response = self.client.get("/scout-intelligence")
+        # Isolate this empty-state test from real project data on the device.
+        with tempfile.TemporaryDirectory() as folder:
+            with patch("app.BASE_DIR", Path(folder)):
+                response = self.client.get("/scout-intelligence")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Scout Brain", response.data)
         self.assertIn(b"No Scout Brain report yet", response.data)
