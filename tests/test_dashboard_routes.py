@@ -22,6 +22,14 @@ class ScoutDashboardRouteTests(unittest.TestCase):
         self.assertIn(b"Scout Brain", response.data)
         self.assertIn(b"No Scout Brain report yet", response.data)
 
+    def test_scout_sources_page_renders_without_external_records(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with patch("app.BASE_DIR", Path(folder)):
+                response = self.client.get("/scout-sources")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"External source intelligence", response.data)
+        self.assertIn(b"not virality predictions", response.data)
+
     def test_scout_status_page_renders_without_snapshots(self):
         response = self.client.get("/scout-status")
         self.assertEqual(response.status_code, 200)
