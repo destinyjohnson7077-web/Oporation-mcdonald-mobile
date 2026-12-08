@@ -211,7 +211,7 @@ Reddit, TikTok Research API, Meta Content Library, Google Trends restricted acce
 Validate the new code:
 ```bash
 python -m compileall -q intelligence tests
-python -m unittest tests.test_scout_sources -v
+python -m unittest discover -s tests -p 'test_scout_sources.py' -v
 ```
 
 This is an initial connector foundation, not a guarantee of 24/7 execution on Android. Android battery management may stop Termux; reliable always-on operation may require an external server.
