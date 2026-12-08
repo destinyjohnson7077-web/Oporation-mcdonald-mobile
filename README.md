@@ -224,3 +224,8 @@ This is an initial connector foundation, not a guarantee of 24/7 execution on An
 - GitHub discovery uses a broader repository query so the API's default AND matching is less restrictive.
 - Source failures are stored in SQLite with a persistent `next_allowed_at` timestamp. HTTP 401/403 responses cool down for 24 hours; other failures use capped exponential backoff. A successful run clears the cooldown.
 - All external-source observations remain metadata-only and are not automatically eligible for model training.
+
+
+### Cross-source Scout intelligence
+
+Run `python -m intelligence.cross_source_intelligence` to build `data/scout_source_intelligence.json`, or open `/scout-sources` in the Flask dashboard. The report shows source health, stored metadata coverage, and keyword-matched topic coverage by source. It deliberately does not merge stars, downloads, likes, news mentions, or other unlike metrics into a single trend or virality score. External metadata remains discovery context only and is not automatically eligible for model training or media reuse.
