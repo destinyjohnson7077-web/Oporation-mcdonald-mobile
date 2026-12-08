@@ -65,6 +65,34 @@ class ScoutSourceTests(unittest.TestCase):
         self.assertIn("shorts", get_json.call_args.args[0])
         self.assertIn("clipper", get_json.call_args.args[0])
 
+
+    def test_cross_source_report_keeps_source_metrics_separate(self):
+        from intelligence.cross_source_intelligence import build_source_report
+
+        with tempfile.TemporaryDirectory() as folder:
+            db_path = Path(folder) / "scout.sqlite3"
+            db = connect(db_path)
+            upsert_observation(db, {
+                "source_id": "github", "external_id": "repo-1",
+                "category": "developer_tools", "title": "Minecraft Shorts clipper",
+                "metrics": {"stars": 100}, "payload": {"language": "Python"},
+            })
+            upsert_observation(db, {
+                "source_id": "huggingface", "external_id": "dataset-1",
+                "category": "datasets", "title": "Fortnite gameplay dataset",
+                "metrics": {"downloads": 500}, "payload": {"tags": ["video"]},
+            })
+            db.close()
+            report = build_source_report(db_path)
+
+        self.assertEqual(report["total_observations"], 2)
+        self.assertEqual(len(report["sources"]), 2)
+        by_topic = {item["topic"]: item for item in report["topic_signals"]}
+        self.assertEqual(by_topic["minecraft"]["by_source"], {"github": 1})
+        self.assertEqual(by_topic["fortnite"]["by_source"], {"huggingface": 1})
+        self.assertEqual(by_topic["minecraft"]["interpretation"],
+                         "discovery_coverage_only_not_a_virality_score")
+
     def test_observation_upsert_and_training_default(self):
         with tempfile.TemporaryDirectory() as folder:
             db = connect(Path(folder) / "scout.sqlite3")
