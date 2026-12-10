@@ -2,7 +2,7 @@
   "pool_type": "creator_research_leads",
   "brand": "Viral Voltage",
   "updated_at": "2026-12-10",
-  "count": 168,
+  "count": 211,
   "description": "Creator research leads for Viral Voltage. Directory status records whether a public directory reported a past program or a campaign listing at research time; campaign status can change. This is not a rights grant. Verify the current campaign brief, exact footage, destination platform, monetization, attribution, dates and eligibility before use. Every creator remains terms_review_required and is blocked from automatic clipping/upload until the relevant rights and campaign terms are verified.",
   "source_references": [
     "https://contentrewards.com/articles/which-streamers-allow-clipping",
@@ -1699,6 +1699,436 @@
       "auto_clip_eligible": false,
       "auto_upload_eligible": false,
       "campaign_url": "https://gtaclipper.com/campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Rochelle Jordan",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Renee Christine",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Toby Rose",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "AALLAR",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Ghaliaa",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Mason Trent",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Pitbull",
+      "niche": "Music and entertainment",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "KISS",
+      "niche": "Music and entertainment",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Shannon K",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Jonny Stanback",
+      "niche": "Music and music commentary",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Alma Cheriff",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Sammer",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Beeson",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Goldie Boutilier",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Kennedy Kay",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Jonathan Montoya",
+      "niche": "AI, technology and creator content",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Loud Luxury",
+      "niche": "Electronic music and DJ",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Brando",
+      "niche": "Electronic music and DJ",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Mumford & Sons",
+      "niche": "Music and live performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Chris Stapleton",
+      "niche": "Country music and live performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Ryan Serhant",
+      "niche": "Real estate and business",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "IcyBox",
+      "niche": "Gaming and streaming",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Boethiah",
+      "niche": "Gaming and entertainment",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "TLRP",
+      "niche": "Podcast and commentary",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "The Laboratory Podcast",
+      "niche": "Podcast and interviews",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Caedrel",
+      "niche": "Esports and gaming commentary",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Joe Henley",
+      "niche": "Entertainment and reality TV",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "KSHMR",
+      "niche": "Electronic music and DJ",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Sarah Herz",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Ivory Scott",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Jvy King",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Mabu",
+      "niche": "Music and entertainment",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "DJMIAMI",
+      "niche": "Music and DJ content",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Jamie Jones",
+      "niche": "Electronic music and DJ",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Emmanuel Jal",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "BIIANCO",
+      "niche": "Electronic music and DJ",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Will Clarke",
+      "niche": "Electronic music and DJ",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Ordley",
+      "niche": "Music and meme edits",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Fares Sokar",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Mohamed Ramadan",
+      "niche": "Music and entertainment",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Laura Bryna",
+      "niche": "Country music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Olivia Stone",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Zakaria",
+      "niche": "Music and performance",
+      "directory_status": "campaign_listed_active_or_recent_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://clippingmetrics.com/campaigns/all/",
       "verified_at": "2026-12-10"
     }
   ]
