@@ -2,7 +2,7 @@
   "pool_type": "creator_research_leads",
   "brand": "Viral Voltage",
   "updated_at": "2026-12-10",
-  "count": 146,
+  "count": 168,
   "description": "Creator research leads for Viral Voltage. Directory status records whether a public directory reported a past program or a campaign listing at research time; campaign status can change. This is not a rights grant. Verify the current campaign brief, exact footage, destination platform, monetization, attribution, dates and eligibility before use. Every creator remains terms_review_required and is blocked from automatic clipping/upload until the relevant rights and campaign terms are verified.",
   "source_references": [
     "https://contentrewards.com/articles/which-streamers-allow-clipping",
@@ -14,7 +14,10 @@
     "https://contentrewards.com/c/reach",
     "https://contentrewards.com/c/campaigns/ae573d30-b451-4d3b-ac9b-2cd3f72edd11",
     "https://contentrewards.com/c/campaigns/fb026000-5eea-4300-be75-ce548251a7c9",
-    "https://clippingmetrics.com/campaigns/all/"
+    "https://clippingmetrics.com/campaigns/all/",
+    "https://contentrewards.com/articles/podcast-clipping-campaigns",
+    "https://contentrewards.com/c/discover?category=podcast",
+    "https://finder.rasaltechsolutions.com/"
   ],
   "default_status": "terms_review_required",
   "creators": [
@@ -1476,6 +1479,226 @@
       "auto_clip_eligible": false,
       "auto_upload_eligible": false,
       "campaign_url": "https://clippingmetrics.com/campaigns/all/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Don Benitez",
+      "niche": "GTA roleplay and Twitch raid content",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://gtaclipper.com/campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Carrot",
+      "niche": "GTA roleplay and streaming",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://gtaclipper.com/campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Irubyana",
+      "niche": "Twitch streaming and gaming",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://gtaclipper.com/campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "meow",
+      "niche": "Gaming and streaming",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://gtaclipper.com/campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Willie Litvack",
+      "niche": "Podcast and entrepreneurship",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://contentrewards.com/articles/podcast-clipping-campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Jake Makler",
+      "niche": "Podcast and entrepreneurship",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://contentrewards.com/articles/podcast-clipping-campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Ethan Arpi",
+      "niche": "Podcast and entrepreneurship",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://contentrewards.com/articles/podcast-clipping-campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Plaz",
+      "niche": "Podcast and culture commentary",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://contentrewards.com/c/discover?category=podcast",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Benzino",
+      "niche": "Music and podcast interviews",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://contentrewards.com/c/discover?category=podcast",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Ecomm Cowboy",
+      "niche": "E-commerce podcast and business",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://contentrewards.com/articles/podcast-clipping-campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Victor Rodriguez",
+      "niche": "Spanish-language podcast",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://contentrewards.com/articles/podcast-clipping-campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "MoorHouse Media Network",
+      "niche": "Podcast and media network",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://contentrewards.com/articles/podcast-clipping-campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Jason Wojo",
+      "niche": "Business coaching and entrepreneurship",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://contentrewards.com/c/discover?category=podcast",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Sabri Malle",
+      "niche": "Business and entrepreneurship",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://contentrewards.com/c/discover?category=podcast",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "John Furrier",
+      "niche": "Technology and business interviews",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://contentrewards.com/c/discover?category=podcast",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Logan Milano",
+      "niche": "Podcast and business",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://finder.rasaltechsolutions.com/",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "RexxLife Raj",
+      "niche": "Music and creator content",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://gtaclipper.com/campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "DJ Tunez",
+      "niche": "Music and DJ content",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://gtaclipper.com/campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Daniel Donato",
+      "niche": "Music and performance",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://gtaclipper.com/campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "James Hype",
+      "niche": "Electronic music and DJ",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://gtaclipper.com/campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "Current Joys",
+      "niche": "Music and performance",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://gtaclipper.com/campaigns",
+      "verified_at": "2026-12-10"
+    },
+    {
+      "name": "XG",
+      "niche": "Music and performance",
+      "directory_status": "active_or_recent_campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": "https://gtaclipper.com/campaigns",
       "verified_at": "2026-12-10"
     }
   ]
