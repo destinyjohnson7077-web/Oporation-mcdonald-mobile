@@ -2,13 +2,16 @@
   "pool_type": "creator_research_leads",
   "brand": "Viral Voltage",
   "updated_at": "2026-12-10",
-  "count": 98,
+  "count": 119,
   "description": "Creator research leads for Viral Voltage. Directory status records whether a public directory reported a past program or a campaign listing at research time; campaign status can change. This is not a rights grant. Verify the current campaign brief, exact footage, destination platform, monetization, attribution, dates and eligibility before use. Every creator remains terms_review_required and is blocked from automatic clipping/upload until the relevant rights and campaign terms are verified.",
   "source_references": [
     "https://contentrewards.com/articles/which-streamers-allow-clipping",
     "https://www.clyper.io/clipping-programs",
     "https://reachclipping.com/campaigns",
-    "https://gtaclipper.com/campaigns"
+    "https://gtaclipper.com/campaigns",
+    "https://easyclippers.com/campaigns",
+    "https://clipcpm.com/creators",
+    "https://contentrewards.com/c/reach"
   ],
   "default_status": "terms_review_required",
   "creators": [
@@ -986,6 +989,216 @@
       "name": "Hunter Vess",
       "niche": "Business and investing",
       "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Adapt",
+      "niche": "Fortnite and gaming",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Emiru",
+      "niche": "Streaming and gaming",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "ExtraEmily",
+      "niche": "Streaming and IRL",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "SteveWillDoIt",
+      "niche": "Challenges and entertainment",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Gurudev",
+      "niche": "Spirituality and podcast",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Alex Mashrabov",
+      "niche": "AI and technology podcast",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Zach Justice",
+      "niche": "Comedy and relationship podcast",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Joe Gorga",
+      "niche": "Reality TV and podcast",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Bailey Pumfleet",
+      "niche": "Business and technology",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "John Summit",
+      "niche": "Electronic music and DJ",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "PAWSA",
+      "niche": "Electronic music and DJ",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Ben Lamm",
+      "niche": "Biotechnology and entrepreneurship",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Lucia",
+      "niche": "Creator and entertainment",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Julia & Raph",
+      "niche": "Lifestyle and creator duo",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Dean Frost",
+      "niche": "Creator and entertainment",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Oz Ali",
+      "niche": "Business and creator content",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Monty Metzger",
+      "niche": "Business and entrepreneurship",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "BrettLiftsXP",
+      "niche": "Fitness and lifting",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Double Coverage Podcast",
+      "niche": "Sports and boxing podcast",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Shannon Briggs",
+      "niche": "Boxing and podcast appearances",
+      "directory_status": "campaign_listed_2026-12-10",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "David Benavidez",
+      "niche": "Professional boxing",
+      "directory_status": "campaign_listed_2026-12-10",
       "permission_status": "terms_review_required",
       "auto_clip_eligible": false,
       "auto_upload_eligible": false,
