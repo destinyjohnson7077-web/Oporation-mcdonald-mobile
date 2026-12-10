@@ -1,0 +1,464 @@
+{
+  "pool_type": "creator_research_leads",
+  "brand": "Viral Voltage",
+  "updated_at": "2026-12-10",
+  "count": 45,
+  "description": "Research leads reported in a third-party clipping-program directory. This is not a rights grant. Before using any creator's footage, verify the current campaign terms, creator identity, exact video/source, allowed editing, destination platform, monetization, attribution, duration, and any application/approval requirements. Leads in this file are not eligible for automatic downloading, clipping, or uploading solely because they appear here.",
+  "source_references": [
+    "https://contentrewards.com/articles/which-streamers-allow-clipping",
+    "https://www.clyper.io/clipping-programs"
+  ],
+  "default_status": "terms_review_required",
+  "creators": [
+    {
+      "name": "IShowSpeed",
+      "niche": "IRL and entertainment",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Kai Cenat",
+      "niche": "Streaming and entertainment",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "KreekCraft",
+      "niche": "Roblox and gaming",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "N3on",
+      "niche": "IRL streaming",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Clavicular",
+      "niche": "IRL streaming",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Lacy",
+      "niche": "Gaming and streaming",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Jake Paul",
+      "niche": "Boxing and vlogs",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Clix",
+      "niche": "Fortnite",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Dhar Mann",
+      "niche": "Story videos",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "2 Bears 1 Cave",
+      "niche": "Comedy podcast",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Marlon",
+      "niche": "IRL and CORE",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Nelk Boys",
+      "niche": "Comedy and podcasts",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Brad Mondo",
+      "niche": "Hair and reactions",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Lainey Wilson",
+      "niche": "Music and performances",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Nico Grigg",
+      "niche": "Camping and challenges",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "JShock",
+      "niche": "Food and streaming",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "JasonTheWeen",
+      "niche": "Streaming and IRL",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Duke Dennis",
+      "niche": "Gaming and AMP",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Yomi Denzel",
+      "niche": "Business",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Michael Sartain",
+      "niche": "Dating and culture podcast",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Preme",
+      "niche": "Rap and streaming",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Jo Koy",
+      "niche": "Stand-up comedy",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Harry Jowsey",
+      "niche": "Podcast and reality TV",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Harrison Webb",
+      "niche": "Food and challenges",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Silky",
+      "niche": "Streaming and CORE",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "SypherPK",
+      "niche": "Fortnite",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "FaZe Clan",
+      "niche": "Gaming",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "BenDaDonnn",
+      "niche": "IRL and GTA",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Dylan Page",
+      "niche": "News and entertainment",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "ThreadGuy",
+      "niche": "Finance and streaming",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Chris Van Vliet",
+      "niche": "Wrestling interviews",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Mike Mew",
+      "niche": "Educational videos",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Let Him Mansplain",
+      "niche": "Podcast",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "It's Personal Podcast",
+      "niche": "Law and interviews",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Chris Heyn",
+      "niche": "Interviews",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Genius Bimbos",
+      "niche": "Dating and culture podcast",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Juliano Massarelli",
+      "niche": "Business and finance",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "ohnePixel",
+      "niche": "Gaming and CS2",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "dima_wallhacks",
+      "niche": "CS2 gaming",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Zeta",
+      "niche": "Lifestyle and gaming",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Gattouz0",
+      "niche": "Gaming and IRL",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Bichou",
+      "niche": "GTA and gaming",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "DiegoLoveless",
+      "niche": "Gaming",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Parkerr",
+      "niche": "GTA",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Dasgasd3m",
+      "niche": "IRL and gaming",
+      "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    }
+  ]
+}
