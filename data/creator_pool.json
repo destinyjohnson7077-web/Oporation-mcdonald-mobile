@@ -2,11 +2,13 @@
   "pool_type": "creator_research_leads",
   "brand": "Viral Voltage",
   "updated_at": "2026-12-10",
-  "count": 45,
-  "description": "Research leads reported in a third-party clipping-program directory. This is not a rights grant. Before using any creator's footage, verify the current campaign terms, creator identity, exact video/source, allowed editing, destination platform, monetization, attribution, duration, and any application/approval requirements. Leads in this file are not eligible for automatic downloading, clipping, or uploading solely because they appear here.",
+  "count": 98,
+  "description": "Creator research leads for Viral Voltage. Directory status records whether a public directory reported a past program or a campaign listing at research time; campaign status can change. This is not a rights grant. Verify the current campaign brief, exact footage, destination platform, monetization, attribution, dates and eligibility before use. Every creator remains terms_review_required and is blocked from automatic clipping/upload until the relevant rights and campaign terms are verified.",
   "source_references": [
     "https://contentrewards.com/articles/which-streamers-allow-clipping",
-    "https://www.clyper.io/clipping-programs"
+    "https://www.clyper.io/clipping-programs",
+    "https://reachclipping.com/campaigns",
+    "https://gtaclipper.com/campaigns"
   ],
   "default_status": "terms_review_required",
   "creators": [
@@ -454,6 +456,536 @@
       "name": "Dasgasd3m",
       "niche": "IRL and gaming",
       "directory_status": "reported_active_program",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "MrBeast",
+      "niche": "Challenges and gaming",
+      "directory_status": "program_ended",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Adin Ross",
+      "niche": "IRL streaming and interviews",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Joe Rogan",
+      "niche": "Long-form interview podcast",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Iman Gadzhi",
+      "niche": "Business and entrepreneurship",
+      "directory_status": "program_ended",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "The Iced Coffee Hour",
+      "niche": "Business and finance podcast",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Mark Manson",
+      "niche": "Self-development and podcast",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Logan Paul",
+      "niche": "Podcast and entertainment",
+      "directory_status": "program_ended",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Druski",
+      "niche": "Comedy and entertainment",
+      "directory_status": "program_ended",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Jynxzi",
+      "niche": "Gaming and streaming",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "PlaqueBoyMax",
+      "niche": "Music and streaming",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "GaryVee",
+      "niche": "Business and marketing",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "John Morgan",
+      "niche": "Law and business podcast",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Flamingo",
+      "niche": "Roblox gaming",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Jeremy Ethier",
+      "niche": "Fitness and science",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "MD Motivator",
+      "niche": "Kindness and surprise videos",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Kevin Langue",
+      "niche": "Panel games and interviews",
+      "directory_status": "program_ended",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Tony Hawk",
+      "niche": "Skateboarding and entertainment",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Riley Green",
+      "niche": "Country music",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "StinkyAsher",
+      "niche": "Roblox and gaming",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Sinjin Drowning",
+      "niche": "Gaming and comedy",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "TJR",
+      "niche": "Trading education and vlogs",
+      "directory_status": "campaign_reported_live_conflicting_sources",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Brez",
+      "niche": "Lifestyle, cars and travel",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Braeden",
+      "niche": "IRL streaming",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Togi",
+      "niche": "Gaming and gambling entertainment",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Drake",
+      "niche": "Music and streaming",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Sketch",
+      "niche": "Madden and IRL streaming",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Sneako",
+      "niche": "IRL, commentary and debates",
+      "directory_status": "past_campaigns",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Absorber",
+      "niche": "Fortnite gaming",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "DirectorICY",
+      "niche": "Streaming and commentary",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Dovy fx",
+      "niche": "Trading education",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Cartier2Real",
+      "niche": "Kick streaming",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "YourRAGE",
+      "niche": "Gaming and reaction streaming",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Arky",
+      "niche": "Gaming and GTA",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Nogla",
+      "niche": "Gaming and streaming",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Astrid Wett",
+      "niche": "Streaming and entertainment",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Mack Camferdam",
+      "niche": "Twitch streaming",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "The Phill Show",
+      "niche": "Interview and talk show",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Yugi",
+      "niche": "Gaming and GTA",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Pilat",
+      "niche": "Gaming and streaming",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "JNAGOLF",
+      "niche": "Golf and sports",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Lauren Hamden",
+      "niche": "Gaming and GTA",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Yusuf7n",
+      "niche": "Gaming and streaming",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "TapCaps",
+      "niche": "Gaming and streaming",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Finddmo",
+      "niche": "Streaming and gaming",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Zayh Mitchell",
+      "niche": "Streaming and entertainment",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "BENZI'S CLIPS",
+      "niche": "TikTok live and creator clips",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Nero",
+      "niche": "Streaming and reactions",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Foltyn",
+      "niche": "Roblox gaming",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "babyysel",
+      "niche": "Streaming and gaming",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Austin Millz",
+      "niche": "Music and DJ content",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "ArthurTV",
+      "niche": "Commentary and entertainment",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Stableronaldo",
+      "niche": "Gaming and streaming",
+      "directory_status": "campaign_reported_live",
+      "permission_status": "terms_review_required",
+      "auto_clip_eligible": false,
+      "auto_upload_eligible": false,
+      "campaign_url": null,
+      "verified_at": null
+    },
+    {
+      "name": "Hunter Vess",
+      "niche": "Business and investing",
+      "directory_status": "campaign_reported_live",
       "permission_status": "terms_review_required",
       "auto_clip_eligible": false,
       "auto_upload_eligible": false,
