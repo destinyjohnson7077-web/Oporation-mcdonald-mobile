@@ -229,3 +229,22 @@ This is an initial connector foundation, not a guarantee of 24/7 execution on An
 ### Cross-source Scout intelligence
 
 Run `python -m intelligence.cross_source_intelligence` to build `data/scout_source_intelligence.json`, or open `/scout-sources` in the Flask dashboard. The report shows source health, stored metadata coverage, and keyword-matched topic coverage by source. It deliberately does not merge stars, downloads, likes, news mentions, or other unlike metrics into a single trend or virality score. External metadata remains discovery context only and is not automatically eligible for model training or media reuse.
+
+
+## Facebook Reels auto-upload
+
+The Facebook Reels worker reads the **same** local `data/upload_queue.json` as the YouTube uploader and uses the same `outputs/` and `uploads/` media pool. It maintains separate `facebook_status` fields and `data/facebook_upload_state.json`, so Facebook publishing does not alter YouTube's status or approval.
+
+Facebook needs its own explicit `facebook_approved: true` and `facebook_rights_confirmed: true` flags. Uploads default to a Page Reel **Draft**; public publishing additionally requires `facebook_publish_approved: true`. Credentials are stored locally in ignored `config/facebook_page_id` and `config/facebook_page_access_token` files. See `FACEBOOK_REELS_AUTO_UPLOAD.md` for Meta app permissions, setup, commands, and recovery.
+
+Run the Facebook worker alongside the YouTube worker:
+
+```bash
+nohup python facebook_reels_uploader.py --interval 300 > data/facebook_worker.out 2>&1 &
+```
+
+The two workers are independent. Facebook upload sessions with uncertain outcomes are quarantined as `needs_review`; check the Page's Reels and drafts before retrying. Validate with:
+
+```bash
+python -m unittest discover -s tests -p "test_facebook_reels_uploader.py" -v
+```
