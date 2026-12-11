@@ -64,10 +64,20 @@ def write_json(path, data):
 def worker_lock(path=LOCK_FILE):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    except FileExistsError as exc:
-        raise RuntimeError("Facebook uploader is already running (lock is held).") from exc
+    while True:
+        try:
+            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            break
+        except FileExistsError as exc:
+            try:
+                pid = int(path.read_text(encoding="utf-8").strip())
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                path.unlink(missing_ok=True)
+                continue
+            except (OSError, ValueError):
+                raise RuntimeError("Facebook uploader lock exists; refusing to start another worker.") from exc
+            raise RuntimeError("Facebook uploader is already running (lock is held).") from exc
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         handle.write(str(os.getpid()))
     try:
@@ -138,6 +148,10 @@ def upload_reel(item, page_id=None, token=None, session=requests):
     upload_url = start.get("upload_url")
     if not video_id or not upload_url:
         raise RuntimeError("Meta did not return a video_id and upload_url for the Reels session.")
+    from urllib.parse import urlparse
+    parsed_upload_url = urlparse(upload_url)
+    if parsed_upload_url.scheme != "https" or not (parsed_upload_url.hostname or "").endswith("facebook.com"):
+        raise RuntimeError("Meta returned an unexpected Reels upload URL; refusing to send the Page token.")
 
     # The Reels upload URL accepts the raw file body with the required offset headers.
     try:
