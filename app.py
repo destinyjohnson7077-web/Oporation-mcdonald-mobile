@@ -1368,7 +1368,7 @@ def upload_queue_batch_public():
             or not creator_handle or not original_video_url or not permission_record_id):
         flash("Select clips and provide creator attribution, original URL, permission reference, and public-rights confirmation.")
         return redirect(url_for("upload_queue_page"))
-    if not re.fullmatch(r"https?://\\S+", original_video_url):
+    if not re.fullmatch(r"https?://\S+", original_video_url):
         flash("Enter a valid original video URL.")
         return redirect(url_for("upload_queue_page"))
     try:
@@ -1388,9 +1388,9 @@ def upload_queue_batch_public():
             stem = media_path.stem.replace("_", " ").replace("-", " ").strip()
             title = ("Viral Voltage | " + (stem or "Short"))[:100]
             description = (
-                f"Edited and published with permission from {creator_handle}.\\n"
-                f"Original creator: {creator_handle}\\n"
-                f"Original video: {original_video_url}\\n\\n"
+                f"Edited and published with permission from {creator_handle}.\n"
+                f"Original creator: {creator_handle}\n"
+                f"Original video: {original_video_url}\n\n"
                 "Follow Viral Voltage for more. #Shorts"
             )
             current.append({
