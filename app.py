@@ -1261,6 +1261,8 @@ def upload_queue_page():
             for path in sorted(root.iterdir()):
                 if path.is_file() and path.suffix.lower() in ALLOWED_EXTENSIONS:
                     media.append(path.relative_to(BASE_DIR).as_posix())
+    queued_files = {item.get("file") for item in items if isinstance(item, dict)}
+    available_media = [file for file in media if file not in queued_files]
     status = upload_worker_status()
     page = """
     <!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1279,6 +1281,18 @@ def upload_queue_page():
     <label>Tags (comma separated)</label><input name="tags" placeholder="shorts, viral, entertainment">
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="rights_confirmed" value="yes" required style="width:auto"> I own this video or have documented permission to publish it.</label>
     <button>Add as unapproved private draft</button></form>{% else %}<p>No local videos found. Create clips or upload authorized media from the main dashboard first.</p>{% endif %}
+    </section>
+    <section class="card"><h2>Queue a PUBLIC batch</h2>
+    <p>Choose clips from the same original creator/video source. This action is your explicit approval to publish the selected videos publicly. Each selected clip must be covered by the permission reference you enter.</p>
+    {% if available_media %}<form method="post" action="/upload-queue/batch-public">
+    <label>Rendered clips not already in the upload queue</label>
+    {% for file in available_media %}<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="files" value="{{file}}" style="width:auto">{{file}}</label>{% endfor %}
+    <label>Creator handle</label><input name="creator_handle" required maxlength="100" placeholder="@creator">
+    <label>Original video URL</label><input name="original_video_url" type="url" required placeholder="https://www.youtube.com/watch?v=...">
+    <label>Permission record reference</label><input name="permission_record_id" required maxlength="200" placeholder="Permission email, message, contract, or record ID">
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="rights_confirmed" value="yes" required style="width:auto"> I have explicit permission to edit and publicly publish every selected clip, and the permission covers this creator/source.</label>
+    <button>Queue selected videos for PUBLIC upload</button></form>
+    {% else %}<p>No unqueued rendered clips are available. New clips will appear here after production finishes.</p>{% endif %}
     </section><section class="card"><h2>Upload status overview</h2>
     <p><b>{{counts.pending}}</b> pending · <b>{{counts.uploading}}</b> uploading · <b>{{counts.uploaded}}</b> uploaded · <b>{{counts.failed}}</b> failed · <b>{{counts.needs_review}}</b> need review</p>
     <p><small>Uncertain uploads are never retried automatically. Check YouTube Studio before confirming that an item is safe to retry.</small></p>
@@ -1304,7 +1318,8 @@ def upload_queue_page():
     counts = {key: sum(1 for item in items if item.get("status", "pending") == key)
               for key in ("pending", "uploading", "uploaded", "failed", "needs_review")}
     counts["failed"] += sum(1 for item in items if item.get("status") == "error")
-    return render_template_string(page, items=items, media=media, status=status, counts=counts)
+    return render_template_string(page, items=items, media=media, available_media=available_media,
+                                  status=status, counts=counts)
 
 
 @app.route("/upload-queue/add", methods=["POST"])
@@ -1340,6 +1355,84 @@ def upload_queue_add():
         flash("Added as an unapproved private draft. Tap Approve private upload when ready.")
     except (OSError, ValueError) as exc:
         flash("Could not add video: " + str(exc)[:250])
+    return redirect(url_for("upload_queue_page"))
+
+
+@app.route("/upload-queue/batch-public", methods=["POST"])
+def upload_queue_batch_public():
+    selected = request.form.getlist("files")
+    creator_handle = request.form.get("creator_handle", "").strip()
+    original_video_url = request.form.get("original_video_url", "").strip()
+    permission_record_id = request.form.get("permission_record_id", "").strip()
+    if (not selected or request.form.get("rights_confirmed") != "yes"
+            or not creator_handle or not original_video_url or not permission_record_id):
+        flash("Select clips and provide creator attribution, original URL, permission reference, and public-rights confirmation.")
+        return redirect(url_for("upload_queue_page"))
+    if not re.fullmatch(r"https?://\\S+", original_video_url):
+        flash("Enter a valid original video URL.")
+        return redirect(url_for("upload_queue_page"))
+    try:
+        current = read_upload_queue()
+        queued_files = {item.get("file") for item in current if isinstance(item, dict)}
+        added = 0
+        for relative in selected:
+            media_path = (BASE_DIR / relative).resolve()
+            if not any(media_path == root.resolve() or root.resolve() in media_path.parents
+                       for root in (OUTPUT_DIR, UPLOAD_DIR)):
+                raise ValueError("A selected path is outside outputs/ or uploads/.")
+            if not media_path.is_file() or media_path.suffix.lower() not in ALLOWED_EXTENSIONS:
+                raise ValueError("A selected video is missing or unsupported.")
+            safe_relative = media_path.relative_to(BASE_DIR).as_posix()
+            if safe_relative in queued_files:
+                continue
+            stem = media_path.stem.replace("_", " ").replace("-", " ").strip()
+            title = ("Viral Voltage | " + (stem or "Short"))[:100]
+            description = (
+                f"Edited and published with permission from {creator_handle}.\\n"
+                f"Original creator: {creator_handle}\\n"
+                f"Original video: {original_video_url}\\n\\n"
+                "Follow Viral Voltage for more. #Shorts"
+            )
+            current.append({
+                "id": uuid.uuid4().hex,
+                "file": safe_relative,
+                "title": title,
+                "description": description[:5000],
+                "tags": ["shorts", "ViralVoltage", "viral", "entertainment"],
+                "categoryId": "24",
+                "privacyStatus": "public",
+                "approved": True,
+                "rights_confirmed": True,
+                "permission_record_id": permission_record_id[:200],
+                "creator_handle": creator_handle[:100],
+                "original_video_url": original_video_url[:1000],
+                "publish_approved": True,
+                "public_approved_at": datetime.now().isoformat(),
+                "status": "pending",
+            })
+            queued_files.add(safe_relative)
+            added += 1
+        if not added:
+            flash("No new clips were added; the selected files are already in the upload queue.")
+            return redirect(url_for("upload_queue_page"))
+        write_upload_queue(current)
+        if TOKEN_FILE.is_file() and not upload_worker_status()["running"]:
+            UPLOAD_WORKER_PID.parent.mkdir(parents=True, exist_ok=True)
+            handle = UPLOAD_WORKER_LOG.open("a", encoding="utf-8")
+            try:
+                process = subprocess.Popen(
+                    [sys.executable, str(BASE_DIR / "viral_voltage_uploader.py"), "--interval", "300"],
+                    cwd=str(BASE_DIR), stdin=subprocess.DEVNULL, stdout=handle,
+                    stderr=subprocess.STDOUT, start_new_session=True, close_fds=True,
+                )
+                UPLOAD_WORKER_PID.write_text(str(process.pid), encoding="utf-8")
+                flash(f"{added} clips queued for PUBLIC upload. Uploader started automatically.")
+            finally:
+                handle.close()
+        else:
+            flash(f"{added} clips queued for PUBLIC upload. Start the uploader in this page if it is not running.")
+    except (OSError, ValueError) as exc:
+        flash("Could not queue public batch: " + str(exc)[:250])
     return redirect(url_for("upload_queue_page"))
 
 
