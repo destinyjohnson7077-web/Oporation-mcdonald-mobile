@@ -105,9 +105,9 @@ class UploadReliabilityTests(unittest.TestCase):
             uploader.write_json(queue_path, items)
             failure = Exception("upload limit")
             failure.content = b'{"error":{"errors":[{"reason":"uploadLimitExceeded"}]}}'
-            with patch.multiple(uploader, QUEUE_FILE=queue_path, STATE_FILE=state_path, LOCK_FILE=lock_path), \\
-                 patch.object(uploader, "get_client", return_value=object()), \\
-                 patch.object(uploader, "upload_one", side_effect=failure) as upload_one:
+            with (patch.multiple(uploader, QUEUE_FILE=queue_path, STATE_FILE=state_path, LOCK_FILE=lock_path),
+                  patch.object(uploader, "get_client", return_value=object()),
+                  patch.object(uploader, "upload_one", side_effect=failure) as upload_one):
                 result = uploader.process_queue()
                 saved = uploader.read_json(queue_path, [])
                 state = uploader.read_json(state_path, {})
