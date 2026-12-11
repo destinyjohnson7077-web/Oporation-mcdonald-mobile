@@ -338,7 +338,14 @@ def main():
         if isinstance(state, dict):
             state.pop("_global_pause", None)
             write_json(STATE_FILE, state)
-        log.info("Global upload-limit pause cleared. Only pending, approved queue items will be processed.")
+        queue = read_json(QUEUE_FILE, [])
+        if isinstance(queue, list):
+            for item in queue:
+                if isinstance(item, dict) and item.get("status") == "paused_upload_limit":
+                    item["status"] = "pending"
+                    item.pop("error", None)
+            write_json(QUEUE_FILE, queue)
+        log.info("Global upload-limit pause cleared. Paused items returned to pending; only approved, rights-confirmed items will be processed.")
         if args.once:
             process_queue()
             return
