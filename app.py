@@ -584,8 +584,8 @@ def analytics_dashboard():
             "endDate": end_date.isoformat(),
             "dimensions": "video",
             "metrics": "views,engagedViews,averageViewDuration,averageViewPercentage,estimatedMinutesWatched,likes,comments,shares,subscribersGained,estimatedRevenue",
-            "sort": "-views",
-            "maxResults": 25,
+            "sort": "-subscribersGained",
+            "maxResults": 50,
         }
         try:
             response = yt_analytics.reports().query(**query_args).execute()
@@ -597,6 +597,17 @@ def analytics_dashboard():
             warning = "Revenue data unavailable for this account or permission; showing audience metrics instead."
         headers = [item.get("name", "") for item in response.get("columnHeaders", [])]
         report = response.get("rows", [])
+        # Rank the channel's own videos by subscriber acquisition, not raw views.
+        if "subscribersGained" in headers:
+            sub_index = headers.index("subscribersGained")
+            views_index = headers.index("views") if "views" in headers else None
+            report.sort(key=lambda row: float(row[sub_index] or 0), reverse=True)
+        else:
+            sub_index, views_index = None, None
+        total_subscribers = sum(float(row[sub_index] or 0) for row in report) if sub_index is not None else 0
+        total_views = sum(float(row[views_index] or 0) for row in report) if views_index is not None else 0
+        subscriber_conversion = (total_subscribers / total_views * 100) if total_views else 0
+        top_subscriber_video = report[0] if report and sub_index is not None else None
     except Exception as exc:
         details = getattr(exc, "content", b"")
         try:
@@ -612,16 +623,18 @@ def analytics_dashboard():
     h1{font-size:22px}p,small{color:#b9afc5}a{color:#e0c5f6}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}
     th,td{text-align:right;padding:9px;border-bottom:1px solid #393044}th:first-child,td:first-child{text-align:left;max-width:220px;overflow:hidden;text-overflow:ellipsis}
     </style></head><body><main><p><a href="/">← Dashboard</a></p><h1>Channel Intelligence</h1>
-    <section class="card"><b>Last 28 reporting days</b><p>Data is from your authorized YouTube Analytics account. Recent days may not be available yet.</p>
-    {% if error %}<p><b>Analytics could not load:</b> {{error}}</p><p>If Google says insufficient permissions, return to the dashboard and reconnect YouTube to approve the new analytics access.</p>
-    {% else %}{% if warning %}<p>{{warning}}</p>{% endif %}{% if report %}<div class="tablewrap"><table><thead><tr>{% for h in headers %}<th>{{h}}</th>{% endfor %}</tr></thead><tbody>
+    <section class="card"><b>Subscriber Growth · Last 28 reporting days</b><p>Ranked by subscribers gained per video, not just views. Recent days may be delayed by YouTube.</p>
+    {% if error %}<p><b>Analytics could not load:</b> {{error}}</p><p>If Google says insufficient permissions, reconnect YouTube to approve Analytics access.</p>
+    {% else %}{% if warning %}<p>{{warning}}</p>{% endif %}
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:14px 0"><div style="background:#100e16;border:1px solid #393044;border-radius:10px;padding:12px;flex:1;min-width:130px"><small>Subscribers gained</small><h2>{{"%.0f"|format(total_subscribers)}}</h2></div><div style="background:#100e16;border:1px solid #393044;border-radius:10px;padding:12px;flex:1;min-width:130px"><small>Views in report</small><h2>{{"%.0f"|format(total_views)}}</h2></div><div style="background:#100e16;border:1px solid #393044;border-radius:10px;padding:12px;flex:1;min-width:130px"><small>Subscriber conversion</small><h2>{{"%.2f"|format(subscriber_conversion)}}%</h2></div></div>
+    {% if report %}<div class="tablewrap"><table><thead><tr>{% for h in headers %}<th>{{h}}</th>{% endfor %}</tr></thead><tbody>
     {% for row in report %}<tr>{% for value in row %}<td>{{"%.2f"|format(value) if value is number else value}}</td>{% endfor %}</tr>{% endfor %}
     </tbody></table></div><p>Revenue is estimated reporting data, not a guaranteed payout.</p>
     {% else %}<p>No video-level analytics rows were returned for this period yet.</p>{% endif %}{% endif %}</section>
     <section class="card"><b>Save first-party outcomes for Scout</b><p>Use this button to explicitly save the latest 28-day, read-only analytics for your own channel. Data is stored only on this device in an ignored local file, separate from public competitor snapshots.</p><form method="post" action="/analytics/sync"><button type="submit">Sync my channel analytics locally</button></form></section><section class="card"><b>How Scout will use this</b><p>These results are the first feedback source for comparing published-video outcomes with Scout's predictions. They are channel analytics, not public competitor data or a trained AI model.</p></section>
     </main></body></html>
     """
-    return render_template_string(page, headers=headers, report=report, error=error, warning=warning)
+    return render_template_string(page, headers=headers, report=report, error=error, warning=warning, total_subscribers=total_subscribers if "total_subscribers" in locals() else 0, total_views=total_views if "total_views" in locals() else 0, subscriber_conversion=subscriber_conversion if "subscriber_conversion" in locals() else 0, top_subscriber_video=top_subscriber_video if "top_subscriber_video" in locals() else None)
 
 
 @app.route("/analytics/sync", methods=["POST"])
