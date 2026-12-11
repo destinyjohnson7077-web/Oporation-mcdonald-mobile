@@ -29,6 +29,7 @@ class FacebookQueueTests(unittest.TestCase):
             item = {"file": "outputs/clip.mp4", "facebook_approved": True,
                     "facebook_rights_confirmed": True}
             with patch.object(uploader, "BASE", root), \
+                 patch.object(uploader, "ALLOWED_ROOTS", ((root / "outputs").resolve(), (root / "uploads").resolve())), \
                  patch.object(uploader, "graph_post", side_effect=[
                      {"video_id": "fb1", "upload_url": "https://upload.example"},
                      {"success": True, "post_id": "post1"}]) as graph_post, \
@@ -49,6 +50,7 @@ class FacebookQueueTests(unittest.TestCase):
             item = {"file": "outputs/clip.mp4", "facebook_approved": True,
                     "facebook_rights_confirmed": True, "facebook_publish_approved": True}
             with patch.object(uploader, "BASE", root), \
+                 patch.object(uploader, "ALLOWED_ROOTS", ((root / "outputs").resolve(), (root / "uploads").resolve())), \
                  patch.object(uploader, "graph_post", side_effect=[
                      {"video_id": "fb1", "upload_url": "https://upload.example"},
                      {"success": True, "post_id": "post1"}]) as graph_post, \
