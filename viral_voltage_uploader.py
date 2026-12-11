@@ -40,6 +40,28 @@ class RetryExhaustedError(RuntimeError):
     """A resumable upload could not continue; its remote outcome may be uncertain."""
 
 
+class UploadLimitReached(RuntimeError):
+    """YouTube refused uploads for the channel; pause the entire queue."""
+
+
+def youtube_error_reason(exc):
+    content = getattr(exc, "content", b"")
+    if isinstance(content, bytes):
+        content = content.decode("utf-8", errors="replace")
+    try:
+        payload = json.loads(content)
+        errors = payload.get("error", {}).get("errors", [])
+        for entry in errors:
+            if entry.get("reason"):
+                return str(entry["reason"])
+    except (TypeError, ValueError, AttributeError):
+        pass
+    message = str(exc).lower()
+    if "uploadlimitexceeded" in message or "exceeded the number of videos they may upload" in message:
+        return "uploadLimitExceeded"
+    return ""
+
+
 def utc_now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -225,6 +247,11 @@ def process_queue():
         write_json(QUEUE_FILE, queue)
         write_json(STATE_FILE, state)
 
+        pause = state.get("_global_pause", {})
+        if isinstance(pause, dict) and pause.get("reason") == "uploadLimitExceeded":
+            log.warning("Queue paused after YouTube upload limit. Check YouTube Studio, then resume manually.")
+            return {"uploaded": 0, "failed": 0, "needs_review": 0, "paused": True}
+
         eligible = [item for item in queue if isinstance(item, dict)
                     and item.get("status", "pending") == "pending"
                     and item.get("approved") is True
@@ -235,6 +262,7 @@ def process_queue():
 
         youtube = get_client()
         uploaded = failed = needs_review = 0
+        paused = False
         known_remote_ids = {str(item.get("youtube_video_id")) for item in queue
                             if isinstance(item, dict) and item.get("youtube_video_id")}
         for item in eligible:
@@ -274,22 +302,46 @@ def process_queue():
                 needs_review += 1
                 log.exception("Upload outcome uncertain for %s", key)
             except Exception as exc:
-                item["status"] = "failed"
-                item["error"] = str(exc)[:1000]
-                state[key] = {"status": "failed", "updated_at": utc_now(), "error": str(exc)[:1000]}
-                failed += 1
-                log.exception("Upload failed for %s", key)
+                reason = youtube_error_reason(exc)
+                if reason == "uploadLimitExceeded":
+                    item["status"] = "paused_upload_limit"
+                    item["error"] = "YouTube channel upload limit reached. Check YouTube Studio; queue paused to avoid repeated failures."
+                    state[key] = {"status": "paused_upload_limit", "updated_at": utc_now(),
+                                  "reason": reason, "error": item["error"]}
+                    state["_global_pause"] = {"reason": reason, "updated_at": utc_now(),
+                                              "message": "Resume manually after YouTube allows uploads again."}
+                    paused = True
+                    log.error("YouTube upload limit reached; pausing remaining queue items.")
+                else:
+                    item["status"] = "failed"
+                    item["error"] = str(exc)[:1000]
+                    state[key] = {"status": "failed", "updated_at": utc_now(), "error": str(exc)[:1000]}
+                    failed += 1
+                    log.exception("Upload failed for %s", key)
             write_json(QUEUE_FILE, queue)
             write_json(STATE_FILE, state)
-        return {"uploaded": uploaded, "failed": failed, "needs_review": needs_review}
+            if paused:
+                break
+        return {"uploaded": uploaded, "failed": failed, "needs_review": needs_review, "paused": paused}
 
 
 def main():
     parser = argparse.ArgumentParser(description="Upload approved Viral Voltage videos.")
     parser.add_argument("--once", action="store_true", help="Process the queue once and exit.")
     parser.add_argument("--interval", type=int, default=300, help="Seconds between queue checks (minimum 60).")
+    parser.add_argument("--resume-upload-limit", action="store_true",
+                        help="Clear the global upload-limit pause after confirming YouTube allows uploads again.")
     args = parser.parse_args()
     interval = max(60, args.interval)
+    if args.resume_upload_limit:
+        state = read_json(STATE_FILE, {})
+        if isinstance(state, dict):
+            state.pop("_global_pause", None)
+            write_json(STATE_FILE, state)
+        log.info("Global upload-limit pause cleared. Only pending, approved queue items will be processed.")
+        if args.once:
+            process_queue()
+            return
     if args.once:
         process_queue()
         return
