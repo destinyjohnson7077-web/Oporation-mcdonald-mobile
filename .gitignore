@@ -51,3 +51,10 @@ data/uploader_worker.out
 
 data/production_jobs.json
 data/production_jobs.json.tmp
+# Facebook Page publishing credentials and local worker state
+config/facebook_page_id
+config/facebook_page_access_token
+data/facebook_upload_state.json
+data/facebook_upload_worker.lock
+data/facebook_reels_upload.log
+data/facebook_worker.out
