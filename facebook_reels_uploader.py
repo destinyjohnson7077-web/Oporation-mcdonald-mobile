@@ -150,7 +150,7 @@ def upload_reel(item, page_id=None, token=None, session=requests):
         raise RuntimeError("Meta did not return a video_id and upload_url for the Reels session.")
     from urllib.parse import urlparse
     parsed_upload_url = urlparse(upload_url)
-    if parsed_upload_url.scheme != "https" or not (parsed_upload_url.hostname or "").endswith("facebook.com"):
+    if parsed_upload_url.scheme != "https" or not ((parsed_upload_url.hostname or "") == "facebook.com" or (parsed_upload_url.hostname or "").endswith(".facebook.com")):
         raise RuntimeError("Meta returned an unexpected Reels upload URL; refusing to send the Page token.")
 
     # The Reels upload URL accepts the raw file body with the required offset headers.
