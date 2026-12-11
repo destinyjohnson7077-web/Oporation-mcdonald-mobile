@@ -90,6 +90,36 @@ class UploadReliabilityTests(unittest.TestCase):
                 upload_one.assert_called_once()
                 get_client.assert_called_once()
 
+    def test_channel_upload_limit_pauses_remaining_queue(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            queue_path, state_path, lock_path = root / "queue.json", root / "state.json", root / "lock"
+            items = [
+                {"id": "limited", "file": "outputs/a.mp4", "status": "pending",
+                 "approved": True, "rights_confirmed": True, "privacyStatus": "public",
+                 "publish_approved": True},
+                {"id": "later", "file": "outputs/b.mp4", "status": "pending",
+                 "approved": True, "rights_confirmed": True, "privacyStatus": "public",
+                 "publish_approved": True},
+            ]
+            uploader.write_json(queue_path, items)
+            failure = Exception("upload limit")
+            failure.content = b'{"error":{"errors":[{"reason":"uploadLimitExceeded"}]}}'
+            with patch.multiple(uploader, QUEUE_FILE=queue_path, STATE_FILE=state_path, LOCK_FILE=lock_path), \\
+                 patch.object(uploader, "get_client", return_value=object()), \\
+                 patch.object(uploader, "upload_one", side_effect=failure) as upload_one:
+                result = uploader.process_queue()
+                saved = uploader.read_json(queue_path, [])
+                state = uploader.read_json(state_path, {})
+                self.assertTrue(result["paused"])
+                self.assertEqual(saved[0]["status"], "paused_upload_limit")
+                self.assertEqual(saved[1]["status"], "pending")
+                self.assertEqual(state["_global_pause"]["reason"], "uploadLimitExceeded")
+                self.assertEqual(upload_one.call_count, 1)
+                second = uploader.process_queue()
+                self.assertTrue(second["paused"])
+                upload_one.assert_called_once()
+
     def test_interrupted_upload_is_quarantined_for_manual_review(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
